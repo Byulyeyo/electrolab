@@ -1,0 +1,60 @@
+import {
+  readFileSync,
+  existsSync,
+  readdirSync,
+  mkdirSync,
+  writeFileSync,
+  copyFileSync,
+} from "node:fs";
+import { build } from "vite";
+const manifest = ".openai/hosting.json";
+if (!existsSync(manifest) || JSON.parse(readFileSync(manifest)).d1 !== "DB")
+  throw Error("需要独立私有站点的 D1 配置");
+await build({
+  mode: "cloud",
+  build: { outDir: "dist/client", emptyOutDir: true },
+});
+const assets = {};
+for (const path of [
+  "index.html",
+  ...readdirSync("dist/client/assets").map((n) => "assets/" + n),
+]) {
+  assets["/" + path] = [
+    readFileSync("dist/client/" + path, "utf8"),
+    path.endsWith(".js")
+      ? "application/javascript"
+      : path.endsWith(".css")
+        ? "text/css"
+        : "text/html",
+  ];
+}
+const digest = existsSync(".initial-sha256")
+  ? readFileSync(".initial-sha256", "utf8").trim()
+  : "";
+const code = readFileSync("cloud/api.mjs", "utf8").replace(
+  "export async function inventory",
+  "async function inventory",
+);
+const worker =
+  code +
+  "\nconst assets=" +
+  JSON.stringify(assets) +
+  ";\nconst initialDigest=" +
+  JSON.stringify(digest) +
+  ";\n" +
+  `
+export default {async fetch(req,env){
+ const path=new URL(req.url).pathname
+ if(path.startsWith('/api/')){
+  try{return await inventory(req,env.DB,initialDigest)}
+  catch{return reply({error:'云端暂不可用，请稍后重试'},503)}
+ }
+ const file=assets[path==='/'?'/index.html':path]
+ if(!file)return new Response('Not found',{status:404})
+ return new Response(file[0],{headers:{'Content-Type':file[1]+'; charset=utf-8','Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'}})
+}}
+`;
+mkdirSync("dist/server", { recursive: true });
+mkdirSync("dist/.openai", { recursive: true });
+writeFileSync("dist/server/index.js", worker);
+copyFileSync(manifest, "dist/.openai/hosting.json");

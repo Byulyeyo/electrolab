@@ -22,7 +22,18 @@ import {
 } from "lucide-react";
 import { sum, DB } from "./model";
 import { Editor } from "./forms";
-import { Data, load, persist, isDemo } from "./data";
+import { Data, load, persist, isDemo, isCloud } from "./data";
+import {
+  pollCloud,
+  acceptCloud,
+  updated,
+  version,
+  migrated,
+  previous,
+  acknowledgeLocal,
+  exportSnapshot,
+  provisional,
+} from "./cloud";
 import { grouped } from "./groups";
 import { Home, Logs } from "./home";
 import { Inventory, Orders, Detail, Manage } from "./pages";
@@ -58,6 +69,48 @@ function App({ initial }) {
   const search = useRef<HTMLInputElement>(null),
     busy = useRef(false),
     timer = useRef<any>(0);
+  const [sync, Sync] = useState("已同步"),
+    [pending, Pending] = useState(previous),
+    [notice, Notice] = useState(migrated);
+  const refresh = useRef(() => {});
+  useEffect(() => {
+    if (!isCloud || modal) return;
+    let active = true,
+      checking = false;
+    const check = async () => {
+      if (document.hidden || checking || busy.current) return;
+      checking = true;
+      try {
+        const result = await pollCloud(d);
+        if (!active || busy.current) return;
+        const next = acceptCloud(d, result);
+        Sync("已同步");
+        if (next !== d) {
+          D(next);
+          A("已同步其他设备的修改");
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => A(""), 2000);
+        }
+      } catch {
+        if (active && !busy.current) Sync("连接中断");
+      } finally {
+        checking = false;
+      }
+    };
+    refresh.current = check;
+    const interval = setInterval(check, 12000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("online", check);
+    check();
+    return () => {
+      active = false;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("online", check);
+    };
+  }, [d, modal]);
   const summary = grouped(d.parts),
     low = summary.filter((p) => sum(p) <= p.min),
     demo = [...d.parts, ...d.orders, ...d.logs].some((x) => x.demo);
@@ -84,20 +137,33 @@ function App({ initial }) {
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);
   }, []);
-  async function save(fn) {
+  async function save(fn, usingLocal = false) {
     if (busy.current) return;
     busy.current = true;
     try {
       const next = structuredClone(d);
       fn(next);
+      if (isCloud) Sync("保存中");
       await persist(d, next);
+      if (isCloud) Sync("已同步");
       D(next);
       M(null);
-      A(isDemo ? "演示已更新，刷新后重置" : "已保存到本地");
+      if (usingLocal) {
+        Pending(undefined);
+        await acknowledgeLocal();
+      }
+      A(
+        isDemo
+          ? "演示已更新，刷新后重置"
+          : isCloud
+            ? "已保存到云端"
+            : "已保存到本地",
+      );
       clearTimeout(timer.current);
       timer.current = setTimeout(() => A(""), 1500);
     } catch (e) {
-      alert("未保存，" + e.message);
+      if (isCloud) Sync(e.status === 409 ? "版本冲突" : "需要重试");
+      alert(isCloud ? "未确认云端保存。" + e.message : "未保存，" + e.message);
     } finally {
       busy.current = false;
     }
@@ -158,7 +224,8 @@ function App({ initial }) {
           })}
         </nav>
         <button className="disk" onClick={() => go(6)}>
-          <HardDrive /> {isDemo ? "临时演示" : "本地存储"} <i />
+          <HardDrive />{" "}
+          {isDemo ? "临时演示" : isCloud ? "云端 · " + sync : "本地存储"} <i />
         </button>
       </aside>
       <main>
@@ -208,6 +275,69 @@ function App({ initial }) {
           </button>
         </header>
         <article>
+          {isCloud && (
+            <div className="cloudbar">
+              <button className="link" onClick={() => refresh.current()}>
+                云端 · {sync}　↻
+              </button>
+              <small>
+                {updated
+                  ? "上次保存 " + new Date(updated).toLocaleString("zh-CN")
+                  : "等待首次保存"}
+              </small>
+            </div>
+          )}
+          {isCloud && pending && (
+            <section className="pad" style={{ marginBottom: 16 }}>
+              <h3>此浏览器还有一份旧库存</h3>
+              <p>
+                正在查看云端的 {d.parts.length} 条记录。本机旧版有{" "}
+                {pending.parts.length}{" "}
+                条，均已保留。建议先下载两份备份，再决定使用哪份。
+              </p>
+              <div className="actions">
+                <button
+                  onClick={() => exportSnapshot(pending, "ElectroLab-本机旧版")}
+                >
+                  下载旧版
+                </button>
+                <button onClick={() => exportSnapshot(d, "ElectroLab-云端")}>
+                  下载云端
+                </button>
+                <button
+                  onClick={async () => {
+                    await acknowledgeLocal();
+                    Pending(undefined);
+                  }}
+                >
+                  沿用云端
+                </button>
+                <button
+                  onClick={() =>
+                    confirm(
+                      "用本机旧版替换当前云端的全部库存和流水？其他设备也将同步此更改。",
+                    ) &&
+                    save((a) => {
+                      for (const k of Object.keys(a)) delete a[k];
+                      Object.assign(a, pending);
+                    }, true)
+                  }
+                >
+                  用旧版覆盖云端
+                </button>
+              </div>
+            </section>
+          )}
+          {isCloud && notice && (
+            <button className="link" onClick={() => Notice(false)}>
+              本机库存已迁移至云端，原数据仍保留在本机。知道了
+            </button>
+          )}
+          {isCloud && provisional && (
+            <p className="warn">
+              当前显示原始采购备份。如有后续变动，请先在原浏览器打开个人版同步，再开始编辑。
+            </p>
+          )}
           <div className="title">
             <h1>{titles[page]}</h1>
             {isDemo ? (
@@ -235,8 +365,9 @@ function App({ initial }) {
             <section className="pad" style={{ marginBottom: 18 }}>
               <h3>开始管理库存</h3>
               <p>
-                此浏览器暂时没有库存。已有数据请先核对原网址和浏览器，或从本地
-                JSON 备份恢复。
+                {isCloud
+                  ? "云端暂时没有库存。请先在原浏览器打开个人版同步，或从 JSON 备份恢复。"
+                  : "此浏览器暂时没有库存。已有数据请先核对原网址和浏览器，或从本地 JSON 备份恢复。"}
               </p>
               <div className="actions">
                 <button className="primary" onClick={() => M({ mode: "add" })}>
@@ -281,7 +412,9 @@ function App({ initial }) {
               <p>
                 {isDemo
                   ? "这里是公开演示。所有操作仅在当前页面有效，刷新后恢复虚拟数据。请勿输入个人信息。"
-                  : "数据仅保存在当前设备的此浏览器中。更换设备前请先备份。"}
+                  : isCloud
+                    ? "手机和电脑使用同一账号打开本站即可同步。页面可见时每 12 秒检查更新，编辑期间暂停自动刷新。保存需要联网，重要操作前请先备份。"
+                    : "数据仅保存在当前设备的此浏览器中。更换设备前请先备份。"}
               </p>
             </section>
           )}
@@ -334,5 +467,7 @@ load()
   .catch(
     (e) =>
       (document.getElementById("root").textContent =
-        "无法打开本地数据库，请检查浏览器存储权限并刷新。" + e.message),
+        (isCloud
+          ? "云端加载未完成。本机原库存已保留，请检查网络和登录状态后刷新。"
+          : "无法打开本地数据库，请检查浏览器存储权限并刷新。") + e.message),
   );

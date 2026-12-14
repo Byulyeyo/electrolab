@@ -12,3 +12,4 @@ dist/
 ElectroLab*.json
 .env*
 .openai/
+.initial-sha256

@@ -12,15 +12,19 @@ import {
 import { fields } from "./forms";
 import { get, update } from "idb-keyval";
 import { seed } from "./model";
+import { loadCloud, writeCloud } from "./cloud";
+export const isCloud = import.meta.env.MODE === "cloud";
 export const isDemo = import.meta.env.MODE === "demo";
 const key = "electrolab:1";
 export async function load() {
   // The public demo must never read or initialize the personal database.
   if (isDemo) return seed(true);
+  if (isCloud) return loadCloud();
   return (await get(key)) ?? seed(false);
 }
 export async function persist(old, next) {
   if (isDemo) return;
+  if (isCloud) return writeCloud(old, next);
   next.rev = uid();
   await update(key, (x: any) => {
     if (x?.rev !== old.rev) throw Error("其他页面已更新库存，请刷新后重试");
@@ -207,8 +211,10 @@ export function Data({ d, save, clear }: any) {
         </div>
         <h3>完整备份</h3>
         <p>
-          JSON
-          包含元器件、分类、位置、流水、采购清单和设置。清理浏览器或更换设备前请先备份。
+          JSON 包含元器件、分类、位置、流水、采购清单和设置。
+          {isCloud
+            ? "恢复会覆盖所有设备看到的云端数据，请先下载当前备份。"
+            : "清理浏览器或更换设备前请先备份。"}
         </p>
         <button onClick={() => download(JSON.stringify(d), "json")}>
           下载 JSON 备份
@@ -240,7 +246,11 @@ export function Data({ d, save, clear }: any) {
                 {preview.a ? (
                   <button
                     onClick={() =>
-                      confirm("确定覆盖当前全部数据？") &&
+                      confirm(
+                        isCloud
+                          ? "确定用此备份覆盖所有设备共用的云端库存？"
+                          : "确定覆盖当前全部数据？",
+                      ) &&
                       save((a) => {
                         Object.assign(a, preview.a);
                         S(null);

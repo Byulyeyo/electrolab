@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:cloud": "tsc --noEmit && node cloud/build.mjs",
     "dev": "vite",
     "dev:demo": "vite --mode demo",
     "build:demo": "tsc --noEmit && vite build --mode demo",
     "build": "tsc --noEmit && vite build",
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs cloud/test.mjs"
   },
   "dependencies": {
     "fflate": "0.8.4",

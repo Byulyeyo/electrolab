@@ -929,3 +929,15 @@ dd {
     max-width: 100%;
   }
 }
+.cloudbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.cloudbar small {
+  font-size: 0.8rem;
+}
