@@ -74,48 +74,6 @@ export function Avatar({ d }) {
     <>{d.user[0]?.toUpperCase()}</>
   );
 }
-export function LabShortcuts({ d, go }) {
-  const projects = d.projects || [],
-    works = d.works || [];
-  return (
-    <section className="labstrip">
-      <button onClick={() => go(9)}>
-        <i>
-          <UserRound />
-        </i>
-        <div>
-          <strong>{d.profile ? d.user : "个人介绍"}</strong>
-          <small>{d.profile?.headline || "关于我"}</small>
-        </div>
-      </button>
-      <button onClick={() => go(8)}>
-        <i>
-          <FolderKanban />
-        </i>
-        <div>
-          <strong>项目经历</strong>
-          <small>
-            {projects.length
-              ? projects.filter((x) => x.status === "进行中").length +
-                " 项进行中"
-              : "记录项目进度"}
-          </small>
-        </div>
-        <b>{projects.length}</b>
-      </button>
-      <button onClick={() => go(10)}>
-        <i>
-          <Layers3 />
-        </i>
-        <div>
-          <strong>作品集</strong>
-          <small>{works.length ? "查看作品档案" : "整理设计与成果"}</small>
-        </div>
-        <b>{works.length}</b>
-      </button>
-    </section>
-  );
-}
 function Showcase({ items, go, d }) {
   return (
     <div className="showcase">

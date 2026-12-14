@@ -1,4 +1,3 @@
-.labstrip,
 .intro,
 .labrow,
 .tileTop,
@@ -9,50 +8,13 @@
   align-items: center;
   gap: 12px;
 }
-.labstrip {
-  margin-bottom: 20px;
-  padding: 16px 0;
-  gap: 0;
-}
-.labstrip button {
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-start;
-  gap: 14px;
-  border: none;
-  padding: 6px 6%;
-  padding-inline: 2%;
-  border-radius: 0;
-  text-align: left;
-  white-space: normal;
-}
-.labstrip button + button {
-  border-left: 1px solid var(--line);
-}
-.labstrip button div {
-  min-width: 0;
-}
-.labstrip strong,
-.labstrip small {
-  display: block;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.labstrip strong {
-  font-size: 1rem;
-}
-.labstrip small,
+
 .tile small {
   font-size: 0.86rem;
   color: var(--muted);
   margin-top: 4px;
 }
-.labstrip b {
-  margin-left: auto;
-  font-size: 1.25rem;
-}
-.labstrip i,
+
 .tile i,
 .emptyArt,
 .portrait {
@@ -65,12 +27,10 @@
   width: 42px;
   height: 42px;
 }
-.labstrip button:nth-child(2) i,
 .projectTop i {
   color: #14977e;
   background: #1cb99219;
 }
-.labstrip button:nth-child(3) i,
 .tileTop:not(.projectTop) i {
   color: #865bd9;
   background: #895be81a;
@@ -324,29 +284,6 @@
   }
 }
 @media (max-width: 650px) {
-  .labstrip {
-    padding: 12px 0;
-  }
-  .labstrip button {
-    flex-direction: column;
-    text-align: center;
-    gap: 6px;
-    padding: 2px;
-  }
-  .labstrip small,
-  .labstrip b {
-    display: none;
-  }
-  .labstrip strong {
-    font-size: 0.87rem;
-  }
-  .labstrip button div {
-    max-width: 100%;
-  }
-  .labstrip i {
-    width: 36px;
-    height: 36px;
-  }
   .intro {
     gap: 16px;
   }

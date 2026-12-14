@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
-  LayoutDashboard,
+  House,
+  List,
   Cpu,
   Shapes,
   ArrowLeftRight,
@@ -40,11 +41,12 @@ import { grouped } from "./groups";
 import { Home, Logs } from "./home";
 import { Inventory, Orders, Detail, Manage } from "./pages";
 import "./style.css";
-import { Laboratory, LabShortcuts, Avatar, labTitles } from "./Laboratory";
+import { Laboratory, Avatar, labTitles } from "./Laboratory";
+import { PersonalHome } from "./PersonalHome";
 import { LabForm } from "./LabForm";
 const titles = [
-  "工作台",
   "元器件库存",
+  "库存清单",
   "元器件分类",
   "出入库记录",
   "存放位置",
@@ -54,10 +56,11 @@ const titles = [
   "项目经历",
   "个人介绍",
   "作品集",
+  "个人主页",
 ];
 const icons = [
-  LayoutDashboard,
   Cpu,
+  List,
   Shapes,
   ArrowLeftRight,
   MapPin,
@@ -67,15 +70,18 @@ const icons = [
   FolderKanban,
   UserRound,
   Layers3,
+  House,
 ];
+const landing = 11;
 function App({ initial }) {
   const [d, D] = useState<DB>(initial),
-    [page, G] = useState(0),
+    [page, G] = useState(landing),
     [q, Q] = useState(""),
     [filter, F] = useState({}),
     [modal, M] = useState<any>(null),
     [menu, H] = useState(false),
     [toast, A] = useState("");
+  const inventory = page <= 5;
   const search = useRef<HTMLInputElement>(null),
     busy = useRef(false),
     timer = useRef<any>(0);
@@ -137,7 +143,7 @@ function App({ initial }) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         go(1);
-        search.current.focus();
+        requestAnimationFrame(() => search.current?.focus());
       }
       if (e.key === "Escape") {
         M(null);
@@ -201,21 +207,34 @@ function App({ initial }) {
     <div className={"app " + (d.dark ? "dark " : "") + (menu ? "show" : "")}>
       {menu && <div className="veil" onClick={() => H(false)} />}
       <aside>
-        <button className="brand" onClick={() => go(0)}>
+        <button className="brand" onClick={() => go(landing)}>
           <i>
             <Cpu />
           </i>
           ElectroLab
         </button>
         <nav>
-          {[0, 9, 8, 10, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          {[
+            landing,
+            9,
+            8,
+            10,
+            0,
+            ...(inventory ? [1, 2, 3, 4, 5] : []),
+            6,
+            7,
+          ].map((i) => {
             const t = titles[i];
             const I = icons[i];
             return (
               <div key={t}>
-                {[0, 1, 6].includes(i) && (
+                {[landing, 0, 6].includes(i) && (
                   <small>
-                    {i === 0 ? "我的实验室" : i === 1 ? "库存管理" : "系统"}
+                    {i === landing
+                      ? "我的实验室"
+                      : i === 0
+                        ? "实验室工具"
+                        : "系统"}
                   </small>
                 )}
                 <button
@@ -241,43 +260,63 @@ function App({ initial }) {
       </aside>
       <main>
         <header>
-          <button className="bare mobile" onClick={() => H(true)}>
+          <button
+            aria-label="打开导航"
+            className="bare mobile"
+            onClick={() => H(true)}
+          >
             <Menu />
           </button>
-          <div className="search">
-            <Search />
-            <input
-              ref={search}
-              placeholder="搜索元件型号、名称、参数…"
-              value={q}
-              onChange={(e) => {
-                if (page !== 1) go(1);
-                Q(e.target.value);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") G(1);
-              }}
-            />
-            {q ? (
-              <button className="bare" onClick={() => Q("")}>
-                <X />
+          {inventory ? (
+            <>
+              <div className="search">
+                <Search />
+                <input
+                  ref={search}
+                  placeholder="搜索元件型号、名称、参数…"
+                  value={q}
+                  onChange={(e) => {
+                    if (page !== 1) go(1);
+                    Q(e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") G(1);
+                  }}
+                />
+                {q ? (
+                  <button className="bare" onClick={() => Q("")}>
+                    <X />
+                  </button>
+                ) : (
+                  <kbd>Ctrl K</kbd>
+                )}
+              </div>
+              <button
+                className="primary"
+                title="添加元器件"
+                onClick={() => M({ mode: "add" })}
+              >
+                <Plus />
+                <span>添加元器件</span>
               </button>
-            ) : (
-              <kbd>Ctrl K</kbd>
-            )}
-          </div>
-          <button
-            className="primary"
-            title="添加元器件"
-            onClick={() => M({ mode: "add" })}
-          >
-            <Plus />
-            <span>添加元器件</span>
-          </button>
-          <button title="库存提醒" className="bare bell" onClick={() => go(-1)}>
-            <Bell />
-            {!!low.length && <i />}
-          </button>
+              <button
+                title="库存提醒"
+                className="bare bell"
+                onClick={() => go(-1)}
+              >
+                <Bell />
+                {!!low.length && <i />}
+              </button>
+            </>
+          ) : (
+            <>
+              <strong className="labName">我的电子实验室</strong>
+              <button className="enterStock" onClick={() => go(0)}>
+                <Cpu />
+                元器件库存
+              </button>
+            </>
+          )}
           <button title="切换主题" className="bare" onClick={theme}>
             {d.dark ? <Sun /> : <Moon />}
           </button>
@@ -372,7 +411,7 @@ function App({ initial }) {
               })}
             </span>
           </div>
-          {page === 0 && <LabShortcuts d={d} go={go} />}
+
           {!isDemo && page === 0 && !d.parts.length && !d.logs.length && (
             <section className="pad" style={{ marginBottom: 18 }}>
               <h3>开始管理库存</h3>
@@ -389,10 +428,25 @@ function App({ initial }) {
               </div>
             </section>
           )}
-          {page >= 8 ? (
+          {page === landing ? (
+            <PersonalHome {...common} />
+          ) : page >= 8 ? (
             <Laboratory {...common} key={page} page={page} filter={filter} />
           ) : page === 0 ? (
-            <Home {...common} low={low} />
+            <>
+              <div className="stockTools">
+                {[1, 2, 3, 4, 5].map((i) => {
+                  const Icon = icons[i];
+                  return (
+                    <button key={i} onClick={() => go(i)}>
+                      <Icon />
+                      {titles[i]}
+                    </button>
+                  );
+                })}
+              </div>
+              <Home {...common} low={low} />
+            </>
           ) : page === 1 ? (
             <Inventory {...common} filter={filter} F={F} q={q} />
           ) : page === 3 ? (

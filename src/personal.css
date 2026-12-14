@@ -1,0 +1,292 @@
+.labName {
+  margin-right: auto;
+  font-size: 1.07rem;
+}
+.enterStock {
+  color: var(--blue);
+  border-color: transparent;
+  background: var(--tint);
+}
+.stockTools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.stockTools button:first-child {
+  color: var(--blue);
+}
+.personal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.welcome {
+  grid-column: 1/-1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 34px 41% 34px 3.8%;
+  overflow-wrap: anywhere;
+  background: linear-gradient(105deg, var(--panel) 51%, var(--tint));
+}
+.circuit {
+  position: absolute;
+  right: 1%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40%;
+  max-height: 100%;
+  color: var(--blue);
+  z-index: -1;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 21%,
+    #000 95%,
+    transparent
+  );
+}
+.identity,
+.previewHead {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.identity .portrait {
+  width: 78px;
+  height: 78px;
+  border: 1px solid var(--line);
+}
+.identity small {
+  color: var(--blue);
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.identity h2 {
+  margin: 5px 0;
+  font-size: clamp(1.45rem, 2.3vw, 2.12rem);
+  color: var(--fg);
+}
+.identity > div + div,
+.welcome p,
+.firstEntry p,
+.recentEntry small,
+.recentEntry p {
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.welcome p,
+.recentEntry p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  line-height: 1.8;
+}
+.welcome p:not(:empty) {
+  margin: 18px 0;
+}
+.welcome .actions {
+  margin-top: 20px;
+  gap: 18px;
+}
+.previewArea {
+  --accent: var(--blue);
+  --pale: var(--tint);
+  padding: 0 24px;
+}
+.worksArea {
+  --accent: #119d87;
+  --pale: #1ab99d16;
+}
+.previewHead {
+  justify-content: space-between;
+  padding: 21px 0;
+  border-bottom: 1px solid var(--line);
+}
+.previewHead h3 svg {
+  color: var(--accent);
+  width: 22px;
+  height: 22px;
+}
+.previewHead small {
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 2px 7px;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.previewHead button {
+  font-size: 0.84rem;
+  gap: 4px;
+}
+.firstEntry {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 36px 0;
+  gap: 10px;
+}
+.firstEntry i,
+.recentEntry i {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  background: var(--pale);
+  color: var(--accent);
+  border-radius: 16px;
+  margin-bottom: 7px;
+}
+.firstEntry i svg.lucide {
+  width: 31px;
+  height: 31px;
+}
+.firstEntry p {
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+.firstEntry button {
+  margin-top: 9px;
+}
+.recentEntry {
+  border: none;
+  border-radius: 0;
+  width: 100%;
+  text-align: left;
+  padding: 18px 0;
+  justify-content: start;
+  gap: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.recentEntry + .recentEntry {
+  border-top: 1px solid var(--line);
+}
+.recentEntry i,
+.recentEntry img {
+  width: 54px;
+  height: 54px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex: none;
+  margin: 0;
+}
+.recentEntry > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.recentEntry strong {
+  font-size: 1rem;
+}
+.recentEntry strong svg.lucide {
+  width: 15px;
+  color: var(--orange);
+  margin-right: 5px;
+}
+.recentEntry small,
+.recentEntry p {
+  display: block;
+  font-size: 0.84rem;
+  margin-top: 5px;
+}
+.recentEntry p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 760px) {
+  .personal {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .welcome {
+    padding: 23px;
+  }
+  .circuit {
+    top: 42px;
+    right: -20px;
+    width: 128px;
+  }
+  .identity {
+    padding-right: 82px;
+    gap: 12px;
+  }
+  .identity .portrait {
+    width: 52px;
+    height: 52px;
+  }
+  .identity .portrait svg.lucide {
+    width: 26px;
+    height: 26px;
+  }
+  .identity h2 {
+    font-size: 1.2rem;
+  }
+  .identity > div + div {
+    font-size: 0.85rem;
+  }
+  .welcome p:not(:empty) {
+    margin: 14px 0;
+    font-size: 0.88rem;
+  }
+  .previewArea {
+    padding: 0 16px;
+  }
+  .previewHead {
+    padding: 15px 0;
+  }
+  .firstEntry {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    text-align: left;
+    padding: 18px 0;
+    gap: 7px 13px;
+  }
+  .firstEntry i {
+    grid-row: 1/4;
+    margin: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+  .firstEntry i svg.lucide {
+    width: 24px;
+    height: 24px;
+  }
+  .firstEntry button {
+    margin-top: 4px;
+    padding: 6px 10px;
+  }
+  .stockTools {
+    gap: 6px;
+  }
+  .stockTools button {
+    font-size: 0.8rem;
+    padding: 8px;
+    gap: 4px;
+  }
+  .labName {
+    font-size: 0.95rem;
+  }
+  .enterStock {
+    font-size: 0.81rem;
+    gap: 5px;
+    padding: 8px;
+  }
+}
+@media (max-width: 385px) {
+  .identity {
+    padding-right: 0;
+  }
+  .circuit {
+    display: none;
+  }
+  .labName {
+    font-size: 0.85rem;
+  }
+  .welcome {
+    padding: 17px;
+  }
+}
