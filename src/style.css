@@ -163,10 +163,64 @@ nav button,
   color: var(--muted);
   font-size: 0.95rem;
 }
-nav button.active {
+nav button.active,
+.toolRow.active button {
   font-weight: 600;
   color: var(--blue);
   background: var(--tint);
+}
+.toolRow {
+  display: flex;
+  margin-bottom: 4px;
+  border-radius: 8px;
+}
+.toolRow.active {
+  background: var(--tint);
+}
+.toolRow button {
+  margin: 0;
+  padding-right: 0;
+  white-space: nowrap;
+}
+.toolRow .toolToggle {
+  flex: 0 0 36px;
+  padding: 0;
+  justify-content: center;
+}
+.toolRow .toolToggle:hover {
+  background: var(--line);
+  color: var(--blue);
+}
+.toolToggle svg {
+  transition: transform 0.16s ease;
+}
+.toolToggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.toolPages {
+  border-left: 1px solid var(--line);
+  margin: 0 0 6px 24px;
+  padding-left: 7px;
+}
+.toolPages button {
+  padding: 10px 6px;
+  gap: 8px;
+  font-size: 0.87rem;
+}
+.toolPages svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 1120px) {
+  .toolRow .toolToggle {
+    flex-basis: 44px;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolToggle svg {
+    transition: none;
+  }
 }
 .disk {
   margin-top: auto;

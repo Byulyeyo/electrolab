@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
   House,
+  ChevronRight,
   List,
   Cpu,
   Shapes,
@@ -73,6 +74,49 @@ const icons = [
   House,
 ];
 const landing = 11;
+const stockPages = [1, 2, 3, 4, 5];
+const tools = [{ overview: 0, pages: stockPages }];
+
+function ToolGroup({ overview, pages, page, go, children }) {
+  const [manual, setManual] = useState<boolean | null>(null);
+  const selected = pages.includes(page);
+  const expanded = manual ?? (page === overview || selected);
+  const label = titles[overview],
+    Icon = icons[overview],
+    id = "tool-pages-" + overview;
+  const toggle = (expanded ? "收起" : "展开") + label;
+  return (
+    <>
+      <div
+        className={
+          "toolRow" +
+          (page === overview || (selected && !expanded) ? " active" : "")
+        }
+      >
+        <button
+          onClick={() => go(overview)}
+          aria-current={page === overview ? "page" : undefined}
+        >
+          <Icon />
+          {label}
+        </button>
+        <button
+          className="toolToggle"
+          aria-expanded={expanded}
+          aria-controls={id}
+          aria-label={toggle}
+          title={toggle}
+          onClick={() => setManual(!expanded)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </div>
+      <div className="toolPages" id={id} hidden={!expanded}>
+        {children}
+      </div>
+    </>
+  );
+}
 function App({ initial }) {
   const [d, D] = useState<DB>(initial),
     [page, G] = useState(landing),
@@ -81,7 +125,7 @@ function App({ initial }) {
     [modal, M] = useState<any>(null),
     [menu, H] = useState(false),
     [toast, A] = useState("");
-  const inventory = page <= 5;
+  const inventory = page === 0 || stockPages.includes(page);
   const search = useRef<HTMLInputElement>(null),
     busy = useRef(false),
     timer = useRef<any>(0);
@@ -203,6 +247,22 @@ function App({ initial }) {
   const detail = (p) => M({ mode: "detail", p }),
     common = { d, summary, go, save, open: M, remove, detail, clear },
     theme = () => save((a) => (a.dark = !a.dark));
+  const pendingOrders = d.orders.filter((o) => o.state !== "已入库").length;
+  function navItem(i: number) {
+    const Icon = icons[i];
+    return (
+      <button
+        key={i}
+        className={page === i ? "active" : ""}
+        aria-current={page === i ? "page" : undefined}
+        onClick={() => go(i)}
+      >
+        <Icon />
+        {titles[i]}
+        {i === 5 && pendingOrders > 0 && <em>{pendingOrders}</em>}
+      </button>
+    );
+  }
   return (
     <div className={"app " + (d.dark ? "dark " : "") + (menu ? "show" : "")}>
       {menu && <div className="veil" onClick={() => H(false)} />}
@@ -214,44 +274,16 @@ function App({ initial }) {
           ElectroLab
         </button>
         <nav>
-          {[
-            landing,
-            9,
-            8,
-            10,
-            0,
-            ...(inventory ? [1, 2, 3, 4, 5] : []),
-            6,
-            7,
-          ].map((i) => {
-            const t = titles[i];
-            const I = icons[i];
-            return (
-              <div key={t}>
-                {[landing, 0, 6].includes(i) && (
-                  <small>
-                    {i === landing
-                      ? "我的实验室"
-                      : i === 0
-                        ? "实验室工具"
-                        : "系统"}
-                  </small>
-                )}
-                <button
-                  className={page === i ? "active" : ""}
-                  onClick={() => go(i)}
-                >
-                  <I />
-                  {t}
-                  {i === 5 && d.orders.some((o) => o.state !== "已入库") && (
-                    <em>
-                      {d.orders.filter((o) => o.state !== "已入库").length}
-                    </em>
-                  )}
-                </button>
-              </div>
-            );
-          })}
+          <small>我的实验室</small>
+          {[landing, 9, 8, 10].map(navItem)}
+          <small>实验室工具</small>
+          {tools.map((tool) => (
+            <ToolGroup key={tool.overview} {...tool} page={page} go={go}>
+              {tool.pages.map(navItem)}
+            </ToolGroup>
+          ))}
+          <small>系统</small>
+          {[6, 7].map(navItem)}
         </nav>
         <button className="disk" onClick={() => go(6)}>
           <HardDrive />{" "}
@@ -435,7 +467,7 @@ function App({ initial }) {
           ) : page === 0 ? (
             <>
               <div className="stockTools">
-                {[1, 2, 3, 4, 5].map((i) => {
+                {stockPages.map((i) => {
                   const Icon = icons[i];
                   return (
                     <button key={i} onClick={() => go(i)}>
