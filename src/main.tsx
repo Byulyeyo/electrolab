@@ -85,11 +85,16 @@ const icons = [
 ];
 const landing = 11;
 const stockPages = [1, 2, 3, 4, 5];
-const tools = [
-  { overview: 0, pages: stockPages },
+const toolSections = [
+  { title: "实验室工具", tools: [{ overview: 0, pages: stockPages }] },
   {
-    overview: favoritePage.all,
-    pages: [favoritePage.star, favoritePage.album],
+    title: "爱好实验室",
+    tools: [
+      {
+        overview: favoritePage.all,
+        pages: [favoritePage.star, favoritePage.album],
+      },
+    ],
   },
 ];
 
@@ -292,11 +297,15 @@ function App({ initial }) {
         <nav>
           <small>我的实验室</small>
           {[landing, 9, 8, 10].map(navItem)}
-          <small>实验室工具</small>
-          {tools.map((tool) => (
-            <ToolGroup key={tool.overview} {...tool} page={page} go={go}>
-              {tool.pages.map(navItem)}
-            </ToolGroup>
+          {toolSections.map(({ title, tools }) => (
+            <div key={title} role="group" aria-label={title}>
+              <small>{title}</small>
+              {tools.map((tool) => (
+                <ToolGroup key={tool.overview} {...tool} page={page} go={go}>
+                  {tool.pages.map(navItem)}
+                </ToolGroup>
+              ))}
+            </div>
           ))}
           <small>系统</small>
           {[6, 7].map(navItem)}
