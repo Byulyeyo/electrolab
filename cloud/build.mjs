@@ -14,6 +14,17 @@ await build({
   mode: "cloud",
   build: { outDir: "dist/client", emptyOutDir: true },
 });
+// Keep the optional logo in the private checkout. The worker serves text assets.
+const logoPath = "branding/logo.png";
+if (existsSync(logoPath)) {
+  const htmlPath = "dist/client/index.html";
+  const logo = readFileSync(logoPath).toString("base64");
+  const html = readFileSync(htmlPath, "utf8").replace(
+    'href="data:,"',
+    'type="image/png" href="data:image/png;base64,' + logo + '"',
+  );
+  writeFileSync(htmlPath, html);
+}
 const assets = {};
 for (const path of [
   "index.html",

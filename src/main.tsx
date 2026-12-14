@@ -49,6 +49,9 @@ import { Laboratory, Avatar, labTitles } from "./Laboratory";
 import { PersonalHome } from "./PersonalHome";
 import { Favorites, FavoriteDetail, favoritePage } from "./Favorites";
 import { LabForm } from "./LabForm";
+const siteLogo = document.querySelector<HTMLLinkElement>(
+  'link[rel="icon"][href^="data:image/png;base64,"]',
+)?.href;
 const titles = [
   "元器件库存",
   "库存清单",
@@ -289,9 +292,13 @@ function App({ initial }) {
       {menu && <div className="veil" onClick={() => H(false)} />}
       <aside>
         <button className="brand" onClick={() => go(landing)}>
-          <i>
-            <Cpu />
-          </i>
+          {siteLogo ? (
+            <img className="siteLogo" src={siteLogo} alt="" />
+          ) : (
+            <i>
+              <Cpu />
+            </i>
+          )}
           ElectroLab
         </button>
         <nav>
@@ -367,7 +374,10 @@ function App({ initial }) {
             </>
           ) : (
             <>
-              <strong className="labName">我的电子实验室</strong>
+              <strong className="labName">
+                {siteLogo && <img className="siteLogo" src={siteLogo} alt="" />}
+                我的电子实验室
+              </strong>
               <button className="enterStock" onClick={() => go(0)}>
                 <Cpu />
                 元器件库存

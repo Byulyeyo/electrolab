@@ -143,6 +143,40 @@ aside {
   background: #2763ee;
   color: white;
 }
+.siteLogo {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 10px;
+  filter: contrast(1.9);
+  flex: none;
+}
+.dark .siteLogo {
+  filter: contrast(1.9) invert(1);
+  mix-blend-mode: screen;
+}
+.labName .siteLogo {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .labName .siteLogo {
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    vertical-align: middle;
+    margin-right: 7px;
+  }
+}
+@media (max-width: 370px) {
+  header:has(.siteLogo) {
+    gap: 6px;
+  }
+  .labName .siteLogo {
+    width: 24px;
+    height: 24px;
+    margin-right: 3px;
+  }
+}
 .brand svg.lucide {
   width: 26px;
   height: 26px;
