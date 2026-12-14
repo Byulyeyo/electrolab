@@ -18,7 +18,9 @@ import {
   X,
   CalendarDays,
   HardDrive,
-  PanelLeft,
+  FolderKanban,
+  UserRound,
+  Layers3,
 } from "lucide-react";
 import { sum, DB } from "./model";
 import { Editor } from "./forms";
@@ -38,6 +40,8 @@ import { grouped } from "./groups";
 import { Home, Logs } from "./home";
 import { Inventory, Orders, Detail, Manage } from "./pages";
 import "./style.css";
+import { Laboratory, LabShortcuts, Avatar, labTitles } from "./Laboratory";
+import { LabForm } from "./LabForm";
 const titles = [
   "工作台",
   "元器件库存",
@@ -47,6 +51,9 @@ const titles = [
   "采购清单",
   "数据管理",
   "系统设置",
+  "项目经历",
+  "个人介绍",
+  "作品集",
 ];
 const icons = [
   LayoutDashboard,
@@ -57,6 +64,9 @@ const icons = [
   ShoppingCart,
   Database,
   Settings,
+  FolderKanban,
+  UserRound,
+  Layers3,
 ];
 function App({ initial }) {
   const [d, D] = useState<DB>(initial),
@@ -198,13 +208,14 @@ function App({ initial }) {
           ElectroLab
         </button>
         <nav>
-          {titles.map((t, i) => {
+          {[0, 9, 8, 10, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const t = titles[i];
             const I = icons[i];
             return (
               <div key={t}>
                 {[0, 1, 6].includes(i) && (
                   <small>
-                    {i === 0 ? "概览" : i === 1 ? "库存管理" : "系统"}
+                    {i === 0 ? "我的实验室" : i === 1 ? "库存管理" : "系统"}
                   </small>
                 )}
                 <button
@@ -237,7 +248,7 @@ function App({ initial }) {
             <Search />
             <input
               ref={search}
-              placeholder="搜索型号、名称、参数…"
+              placeholder="搜索元件型号、名称、参数…"
               value={q}
               onChange={(e) => {
                 if (page !== 1) go(1);
@@ -270,8 +281,8 @@ function App({ initial }) {
           <button title="切换主题" className="bare" onClick={theme}>
             {d.dark ? <Sun /> : <Moon />}
           </button>
-          <button className="avatar" title="个人设置" onClick={() => go(7)}>
-            {d.user[0]?.toUpperCase()}
+          <button className="avatar" title="个人介绍" onClick={() => go(9)}>
+            <Avatar d={d} />
           </button>
         </header>
         <article>
@@ -361,6 +372,7 @@ function App({ initial }) {
               })}
             </span>
           </div>
+          {page === 0 && <LabShortcuts d={d} go={go} />}
           {!isDemo && page === 0 && !d.parts.length && !d.logs.length && (
             <section className="pad" style={{ marginBottom: 18 }}>
               <h3>开始管理库存</h3>
@@ -377,7 +389,9 @@ function App({ initial }) {
               </div>
             </section>
           )}
-          {page === 0 ? (
+          {page >= 8 ? (
+            <Laboratory {...common} key={page} page={page} filter={filter} />
+          ) : page === 0 ? (
             <Home {...common} low={low} />
           ) : page === 1 ? (
             <Inventory {...common} filter={filter} F={F} q={q} />
@@ -437,6 +451,7 @@ function App({ initial }) {
                     move: "出入库登记",
                     detail: modal.p?.members ? "规格明细" : "元器件详情",
                     order: "新增采购",
+                    ...labTitles,
                   }[modal.mode]
                 }
               </h3>
@@ -445,7 +460,9 @@ function App({ initial }) {
               </button>
             </div>
             <div className="pad">
-              {modal.mode === "detail" ? (
+              {labTitles[modal.mode] ? (
+                <LabForm m={modal} d={d} save={save} close={() => M(null)} />
+              ) : modal.mode === "detail" ? (
                 <Detail {...common} p={modal.p} />
               ) : (
                 <Editor {...common} m={modal} close={() => M(null)} />

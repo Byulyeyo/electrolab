@@ -8,7 +8,7 @@ export type Part = {
   demo?: boolean;
   [k: string]: any;
 };
-export type DB = {
+export type DB = import("./lab").Lab & {
   imports?: string[];
   rev?: string;
   version: number;

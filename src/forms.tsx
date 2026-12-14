@@ -108,6 +108,7 @@ export function Editor({ d, m, save, open, close }: any) {
         step={k === "price" ? "any" : 1}
         required={["model", "want"].includes(k)}
         value={obj[k] ?? ""}
+        list={k === "project" ? "projectNames" : undefined}
         onChange={(e) =>
           on({
             [k]: e.target.value,
@@ -167,6 +168,11 @@ export function Editor({ d, m, save, open, close }: any) {
   }
   return (
     <form onSubmit={submit}>
+      <datalist id="projectNames">
+        {d.projects?.map((x) => (
+          <option key={x.id} value={x.title} />
+        ))}
+      </datalist>
       {p.demo && <div className="warn">演示记录 · 清除演示时会一并移除</div>}
       {move ? (
         <>
@@ -223,7 +229,11 @@ export function Editor({ d, m, save, open, close }: any) {
             )}
             <label>
               关联项目
-              <input value={proj} onChange={(e) => P(e.target.value)} />
+              <input
+                list="projectNames"
+                value={proj}
+                onChange={(e) => P(e.target.value)}
+              />
             </label>
             <label>
               备注

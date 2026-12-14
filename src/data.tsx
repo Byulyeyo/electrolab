@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateLab } from "./lab";
 import {
   blank,
   check,
@@ -92,6 +93,7 @@ export function Data({ d, save, clear }: any) {
     try {
       if (file.name.endsWith(".json")) {
         const a = JSON.parse(await file.text());
+        validateLab(a);
         if (
           a.version !== 1 ||
           !Array.isArray(a.parts) ||
@@ -211,7 +213,8 @@ export function Data({ d, save, clear }: any) {
         </div>
         <h3>完整备份</h3>
         <p>
-          JSON 包含元器件、分类、位置、流水、采购清单和设置。
+          JSON
+          包含个人介绍、项目经历、作品集、元器件、分类、位置、流水、采购清单和设置。
           {isCloud
             ? "恢复会覆盖所有设备看到的云端数据，请先下载当前备份。"
             : "清理浏览器或更换设备前请先备份。"}
@@ -248,10 +251,13 @@ export function Data({ d, save, clear }: any) {
                     onClick={() =>
                       confirm(
                         isCloud
-                          ? "确定用此备份覆盖所有设备共用的云端库存？"
-                          : "确定覆盖当前全部数据？",
+                          ? "确定用此备份覆盖所有设备共用的库存、个人介绍、项目和作品？备份中缺少的内容会被清空。"
+                          : "确定覆盖当前全部数据？备份中缺少的个人介绍、项目和作品会被清空。",
                       ) &&
                       save((a) => {
+                        delete a.profile;
+                        delete a.projects;
+                        delete a.works;
                         Object.assign(a, preview.a);
                         S(null);
                       })

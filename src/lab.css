@@ -1,0 +1,380 @@
+.labstrip,
+.intro,
+.labrow,
+.tileTop,
+.pickpic,
+.feature,
+.skills {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.labstrip {
+  margin-bottom: 20px;
+  padding: 16px 0;
+  gap: 0;
+}
+.labstrip button {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 14px;
+  border: none;
+  padding: 6px 6%;
+  padding-inline: 2%;
+  border-radius: 0;
+  text-align: left;
+  white-space: normal;
+}
+.labstrip button + button {
+  border-left: 1px solid var(--line);
+}
+.labstrip button div {
+  min-width: 0;
+}
+.labstrip strong,
+.labstrip small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.labstrip strong {
+  font-size: 1rem;
+}
+.labstrip small,
+.tile small {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.labstrip b {
+  margin-left: auto;
+  font-size: 1.25rem;
+}
+.labstrip i,
+.tile i,
+.emptyArt,
+.portrait {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  flex: none;
+  background: var(--tint);
+  color: var(--blue);
+  width: 42px;
+  height: 42px;
+}
+.labstrip button:nth-child(2) i,
+.projectTop i {
+  color: #14977e;
+  background: #1cb99219;
+}
+.labstrip button:nth-child(3) i,
+.tileTop:not(.projectTop) i {
+  color: #865bd9;
+  background: #895be81a;
+}
+.avatar {
+  overflow: hidden;
+  padding: 0;
+}
+.avatar img,
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-width: 0;
+  min-height: 0;
+}
+.labrow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.labrow input,
+.labrow select {
+  max-width: 100%;
+}
+.intro,
+.labbox,
+.labempty,
+.hint {
+  margin-bottom: 22px;
+  padding: clamp(18px, 3vw, 36px);
+  overflow-wrap: anywhere;
+}
+.intro,
+.labempty {
+  background:
+    radial-gradient(circle at 90% 0%, var(--tint), transparent 50%),
+    var(--panel);
+}
+.intro {
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.bio {
+  flex: 1;
+  min-width: min(230px, 100%);
+}
+.portrait {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 2.4rem;
+}
+.portrait svg.lucide,
+.emptyArt svg.lucide {
+  width: 42px;
+  height: 42px;
+}
+.labbox h2,
+.intro h2,
+.labempty h2 {
+  font-size: 1.4rem;
+  margin: 0;
+  letter-spacing: -0.3px;
+}
+.bio p,
+.labbox p,
+.hint,
+.labempty p,
+.tile p {
+  line-height: 1.75;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.labbox h3 {
+  margin: 22px 0 9px;
+}
+.labbox h3:first-child,
+.labbox .labrow:first-child {
+  margin-top: 0;
+}
+.labbox p,
+.bio p {
+  margin: 6px 0 13px;
+}
+.intro a,
+.labbox a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  text-decoration: none;
+  font-size: 0.94rem;
+  margin-top: 8px;
+}
+.labempty {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding-block: clamp(48px, 9vw, 116px);
+  background:
+    radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 20px 20px,
+    var(--panel);
+}
+.labempty p {
+  max-width: 29em;
+  margin: 14px 0 24px;
+}
+.emptyArt {
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  margin-bottom: 22px;
+  border: 1px solid var(--line);
+}
+.hint {
+  padding: 26px;
+  text-align: center;
+  border-style: dashed;
+}
+.showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr));
+  gap: 18px;
+  margin: 16px 0 24px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 14px;
+  gap: 0;
+  padding: 0;
+  transition: transform 0.16s;
+}
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--blue);
+}
+.tile img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+.tileTop {
+  padding: 20px 20px 0;
+  color: var(--muted);
+}
+.tileTop span {
+  flex: 1;
+}
+.tileBody {
+  padding: 18px 20px;
+  min-width: 0;
+}
+.tileBody strong {
+  display: block;
+  font-size: 1.12rem;
+  margin-bottom: 8px;
+}
+.tileBody p {
+  margin: 10px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.94rem;
+}
+.skills {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.skills:empty {
+  display: none;
+}
+.skills span {
+  font-size: 0.85rem;
+  color: var(--blue);
+  background: var(--tint);
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+.labform {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.labform textarea {
+  background: var(--head);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.65;
+  border-radius: 8px;
+  resize: vertical;
+  padding: 10px;
+  min-width: 0;
+  width: 100%;
+}
+.labform pre {
+  overflow: auto;
+  background: var(--head);
+  padding: 12px;
+}
+.labform footer {
+  position: sticky;
+  bottom: -22px;
+  padding: 12px 0 18px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.pickpic {
+  flex-wrap: wrap;
+}
+.pickpic label {
+  flex: 1;
+}
+.pickpic img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.workPhoto {
+  max-height: 480px;
+  width: 100%;
+  object-fit: contain;
+  background: var(--head);
+  border-radius: 12px;
+  margin-bottom: 22px;
+}
+.logentry + .logentry {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+@media (max-height: 880px) {
+  nav small {
+    margin: 14px 15px 7px;
+  }
+  nav button {
+    padding-block: 10px;
+    margin-bottom: 2px;
+  }
+}
+@media (max-width: 650px) {
+  .labstrip {
+    padding: 12px 0;
+  }
+  .labstrip button {
+    flex-direction: column;
+    text-align: center;
+    gap: 6px;
+    padding: 2px;
+  }
+  .labstrip small,
+  .labstrip b {
+    display: none;
+  }
+  .labstrip strong {
+    font-size: 0.87rem;
+  }
+  .labstrip button div {
+    max-width: 100%;
+  }
+  .labstrip i {
+    width: 36px;
+    height: 36px;
+  }
+  .intro {
+    gap: 16px;
+  }
+  .portrait {
+    width: 68px;
+    height: 68px;
+  }
+  .labrow .actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .labform footer {
+    bottom: -14px;
+  }
+  .labform input[type="file"] {
+    max-width: 100%;
+  }
+  .labempty h2 {
+    font-size: 1.22rem;
+  }
+  .labform .grid {
+    grid-template-columns: 1fr;
+  }
+  .labrow .actions input {
+    flex: 1;
+    min-width: 145px;
+  }
+  .labrow select {
+    max-width: 44%;
+  }
+}

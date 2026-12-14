@@ -1,0 +1,162 @@
+export const stages = ["计划中", "进行中", "已完成", "已暂停"];
+export type Profile = {
+  headline: string;
+  about: string;
+  skills: string;
+  link: string;
+  photo: string;
+  organization: string;
+};
+export type Entry = {
+  id: string;
+  title: string;
+  summary: string;
+  tags: string;
+  link: string;
+  featured: boolean;
+};
+export type Project = Entry & {
+  status: string;
+  start: string;
+  end: string;
+  role: string;
+  results: string;
+  notes: { id: string; date: string; text: string }[];
+};
+export type Work = Entry & {
+  projectId: string;
+  kind: string;
+  version: string;
+  date: string;
+  design: string;
+  tests: string;
+  photo: string;
+  source: string;
+};
+export type Lab = { profile?: Profile; projects?: Project[]; works?: Work[] };
+export const normName = (s: string) => s.trim().toLowerCase();
+export function checkURL(url: string) {
+  if (!url) return;
+  const u = new URL(url);
+  if (!["http:", "https:"].includes(u.protocol) || u.username || u.password)
+    throw Error("请填写有效的 http 或 https 链接");
+}
+export function validateLab(db: Lab) {
+  const projects = db.projects ?? [],
+    works = db.works ?? [];
+  function checkFields(obj, keys: string) {
+    if (!obj || keys.split(" ").some((k) => typeof obj[k] !== "string"))
+      throw Error("请检查介绍或项目资料格式");
+    if ("link" in obj) checkURL(obj.link);
+    if (
+      obj.photo &&
+      !/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(obj.photo)
+    )
+      throw Error("图片格式无效");
+  }
+  if (db.profile !== undefined)
+    checkFields(db.profile, "headline about skills organization link photo");
+  for (const rows of [projects, works]) {
+    if (
+      !Array.isArray(rows) ||
+      new Set(rows.map((e) => e.id)).size !== rows.length
+    )
+      throw Error("请检查项目或作品编号");
+    for (const x of rows) {
+      checkFields(x, "id title summary tags link");
+      if (!x.id || !x.title.trim() || typeof x.featured !== "boolean")
+        throw Error("请检查标题和展示设置");
+    }
+  }
+  if (new Set(projects.map((p) => normName(p.title))).size !== projects.length)
+    throw Error("项目名称已存在");
+  for (const p of projects) {
+    checkFields(p, "role start end results status");
+    if (!stages.includes(p.status) || !Array.isArray(p.notes))
+      throw Error("项目状态或日志无效");
+    if (p.start && p.end && p.start > p.end)
+      throw Error("结束日期不能早于开始日期");
+    for (const n of p.notes) checkFields(n, "date text id");
+  }
+  for (const w of works) {
+    checkFields(w, "projectId kind version date design tests photo source");
+    if (w.projectId && !projects.some((p) => p.id === w.projectId))
+      throw Error("关联项目不存在");
+  }
+}
+export function putEntry(db, kind: "projects" | "works", record) {
+  const rows = (db[kind] ??= []);
+  const i = rows.findIndex((x) => x.id === record.id);
+  if (i < 0) rows.unshift(record);
+  else {
+    const previous = rows[i];
+    if (kind === "projects" && record.title !== previous.title) {
+      for (const x of [...db.parts, ...db.logs, ...db.orders])
+        if (x.project && normName(x.project) === normName(previous.title))
+          x.project = record.title;
+    }
+    rows[i] = record;
+  }
+  validateLab(db);
+}
+export function removeEntry(db, kind, id) {
+  db[kind] = db[kind].filter((x) => x.id !== id);
+  if (kind === "projects")
+    for (const w of db.works || []) if (w.projectId === id) w.projectId = "";
+}
+export const emptyWork = (): Work => ({
+  id: crypto.randomUUID(),
+  title: "",
+  kind: "PCB",
+  projectId: "",
+  date: "",
+  version: "",
+  summary: "",
+  design: "",
+  tests: "",
+  tags: "",
+  link: "",
+  source: "",
+  photo: "",
+  featured: false,
+});
+export function readWorks(text: string, db: Lab, projectId: string) {
+  const raw = JSON.parse(text);
+  if (!Array.isArray(raw) || !raw.length || raw.length > 100)
+    throw Error("需要 1 至 100 条作品的 JSON 数组");
+  const works = raw.map((v) => {
+    const w = emptyWork();
+    for (const k of [
+      "title",
+      "summary",
+      "kind",
+      "version",
+      "date",
+      "design",
+      "tests",
+      "tags",
+      "link",
+      "source",
+      "photo",
+    ]) {
+      if (v[k] !== undefined) {
+        if (typeof v[k] !== "string") throw Error("作品字段必须是文字");
+        w[k] = v[k].trim();
+      }
+    }
+    w.projectId = projectId;
+    return w;
+  });
+  const seen = new Set(
+    (db.works || []).map((w) =>
+      JSON.stringify([w.projectId, normName(w.title), w.version]),
+    ),
+  );
+  for (const w of works) {
+    const key = JSON.stringify([w.projectId, normName(w.title), w.version]);
+    if (seen.has(key)) throw Error("已有同项目、同名同版本作品：" + w.title);
+    seen.add(key);
+  }
+  validateLab({ ...db, works });
+  return works;
+}

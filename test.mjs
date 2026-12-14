@@ -1,4 +1,5 @@
 import test from "node:test";
+import { putEntry, removeEntry, readWorks, validateLab } from "./src/lab.ts";
 import assert from "node:assert/strict";
 import {
   seed,
@@ -104,4 +105,43 @@ test("不同工艺、功率、精度不合并，芯片按型号显示", () => {
       2,
     );
   assert.equal(grouped([chip])[0], chip);
+});
+test("旧备份兼容，项目与作品空白初始化，改名和删除保留物料流水", () => {
+  const d = seed(),
+    p = {
+      title: "实验板",
+      id: "check",
+      summary: "",
+      tags: "",
+      role: "",
+      status: "进行中",
+      results: "",
+      start: "",
+      end: "",
+      link: "",
+      featured: false,
+      notes: [],
+    };
+  validateLab(d);
+  assert.ok(!d.projects && !d.profile && !d.works);
+  putEntry(d, "projects", p);
+  d.works = readWorks(
+    JSON.stringify([1, 2, 3, 4].map((n) => ({ title: "测试" + n }))),
+    d,
+    p.id,
+  );
+  assert.equal(d.works.length, 4);
+  assert.throws(() => readWorks('[{"title":"测试1"}]', d, p.id));
+  assert.throws(() =>
+    readWorks('[{"title":"链接","link":"javascript:void(0)"}]', d, p.id),
+  );
+  putEntry(d, "projects", { ...p, title: "新名称" });
+  assert.equal(d.orders[0].project, "新名称");
+  const copy = JSON.parse(JSON.stringify(d));
+  validateLab(copy);
+  const beforeDelete = structuredClone(copy);
+  removeEntry(copy, "projects", p.id);
+  assert.ok(copy.works.every((w) => !w.projectId));
+  assert.deepEqual(copy.logs, beforeDelete.logs);
+  assert.deepEqual(copy.parts, beforeDelete.parts);
 });
