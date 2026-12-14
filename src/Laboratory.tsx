@@ -1,3 +1,4 @@
+import { labName } from "./brand";
 import { useState } from "react";
 import {
   FolderKanban,
@@ -130,7 +131,7 @@ function Bio({ d, open, go }) {
           {d.profile ? <Avatar d={d} /> : <UserRound />}
         </div>
         <div className="bio">
-          <h2>{d.profile ? d.user : "我的电子实验室"}</h2>
+          <h2>{d.profile ? d.user : labName}</h2>
           <p>
             {d.profile
               ? [b.headline, b.organization].filter(Boolean).join(" · ")

@@ -15,13 +15,24 @@ await build({
   build: { outDir: "dist/client", emptyOutDir: true },
 });
 // Keep the optional logo in the private checkout. The worker serves text assets.
+const htmlPath = "dist/client/index.html";
 const logoPath = "branding/logo.png";
 if (existsSync(logoPath)) {
-  const htmlPath = "dist/client/index.html";
   const logo = readFileSync(logoPath).toString("base64");
   const html = readFileSync(htmlPath, "utf8").replace(
     'href="data:,"',
     'type="image/png" href="data:image/png;base64,' + logo + '"',
+  );
+  writeFileSync(htmlPath, html);
+}
+const namePath = "branding/name.txt";
+if (existsSync(namePath)) {
+  const name = readFileSync(namePath, "utf8").trim();
+  if (!name || /[\\/:*?"<>|\x00-\x1f]/.test(name))
+    throw Error("请检查站点名称，名称也将用作导出文件名");
+  const html = readFileSync(htmlPath, "utf8").replace(
+    /<title>.*?<\/title>/,
+    () => "<title data-brand>" + name.replaceAll("&", "&amp;") + "</title>",
   );
   writeFileSync(htmlPath, html);
 }

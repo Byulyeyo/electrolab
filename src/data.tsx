@@ -1,3 +1,4 @@
+import { siteName } from "./brand";
 import { useState } from "react";
 import { validateLab } from "./lab";
 import {
@@ -35,7 +36,7 @@ export async function persist(old, next) {
 function download(s, name) {
   let a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([s]));
-  a.download = "ElectroLab." + name;
+  a.download = siteName + "." + name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }

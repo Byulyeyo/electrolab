@@ -1,3 +1,4 @@
+import { labName, siteName } from "./brand";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -299,7 +300,7 @@ function App({ initial }) {
               <Cpu />
             </i>
           )}
-          ElectroLab
+          {siteName}
         </button>
         <nav>
           <small>我的实验室</small>
@@ -376,7 +377,7 @@ function App({ initial }) {
             <>
               <strong className="labName">
                 {siteLogo && <img className="siteLogo" src={siteLogo} alt="" />}
-                我的电子实验室
+                {labName}
               </strong>
               <button className="enterStock" onClick={() => go(0)}>
                 <Cpu />
@@ -414,11 +415,13 @@ function App({ initial }) {
               </p>
               <div className="actions">
                 <button
-                  onClick={() => exportSnapshot(pending, "ElectroLab-本机旧版")}
+                  onClick={() =>
+                    exportSnapshot(pending, siteName + "-本机旧版")
+                  }
                 >
                   下载旧版
                 </button>
-                <button onClick={() => exportSnapshot(d, "ElectroLab-云端")}>
+                <button onClick={() => exportSnapshot(d, siteName + "-云端")}>
                   下载云端
                 </button>
                 <button
@@ -530,7 +533,7 @@ function App({ initial }) {
             <Data {...common} />
           ) : (
             <section className="pad">
-              <h3>我的电子实验室</h3>
+              <h3>{labName}</h3>
               <p>当前用户 · {d.user}</p>
               <div className="actions">
                 <button

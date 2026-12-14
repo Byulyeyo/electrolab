@@ -1,3 +1,4 @@
+import { labName } from "./brand";
 import {
   ArrowRight,
   Cpu,
@@ -237,7 +238,7 @@ export function PersonalHome({
           <div className="portrait">{b ? <Avatar d={d} /> : <UserRound />}</div>
           <div>
             <small>个人介绍</small>
-            <h2>{b ? d.user : "我的电子实验室"}</h2>
+            <h2>{b ? d.user : labName}</h2>
             {b && (
               <div>
                 {[b.headline, b.organization].filter(Boolean).join(" · ")}
