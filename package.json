@@ -1,0 +1,30 @@
+{
+  "name": "electrolab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:demo": "vite --mode demo",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "idb-keyval": "^6.2.2",
+    "lucide-react": "^0.540.0",
+    "papaparse": "^5.5.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "read-excel-file": "^5.8.8"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "playwright-core": "^1.54",
+    "prettier": "^3",
+    "typescript": "^5.9",
+    "vite": "^7"
+  }
+}

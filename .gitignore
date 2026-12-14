@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.qa*
+*.tar
+*.zip
+*.log
+*.bundle
+*.pdf
+*.csv
+*.xlsx
+*backup*.json
+ElectroLab*.json
+.env*
+.openai/

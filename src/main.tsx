@@ -1,0 +1,338 @@
+import { createRoot } from "react-dom/client";
+import { useState, useEffect, useRef } from "react";
+import {
+  LayoutDashboard,
+  Cpu,
+  Shapes,
+  ArrowLeftRight,
+  MapPin,
+  ShoppingCart,
+  Database,
+  Settings,
+  Search,
+  Plus,
+  Bell,
+  Moon,
+  Sun,
+  Menu,
+  X,
+  CalendarDays,
+  HardDrive,
+  PanelLeft,
+} from "lucide-react";
+import { sum, DB } from "./model";
+import { Editor } from "./forms";
+import { Data, load, persist, isDemo } from "./data";
+import { grouped } from "./groups";
+import { Home, Logs } from "./home";
+import { Inventory, Orders, Detail, Manage } from "./pages";
+import "./style.css";
+const titles = [
+  "工作台",
+  "元器件库存",
+  "元器件分类",
+  "出入库记录",
+  "存放位置",
+  "采购清单",
+  "数据管理",
+  "系统设置",
+];
+const icons = [
+  LayoutDashboard,
+  Cpu,
+  Shapes,
+  ArrowLeftRight,
+  MapPin,
+  ShoppingCart,
+  Database,
+  Settings,
+];
+function App({ initial }) {
+  const [d, D] = useState<DB>(initial),
+    [page, G] = useState(0),
+    [q, Q] = useState(""),
+    [filter, F] = useState({}),
+    [modal, M] = useState<any>(null),
+    [menu, H] = useState(false),
+    [toast, A] = useState("");
+  const search = useRef<HTMLInputElement>(null),
+    busy = useRef(false),
+    timer = useRef<any>(0);
+  const summary = grouped(d.parts),
+    low = summary.filter((p) => sum(p) <= p.min),
+    demo = [...d.parts, ...d.orders, ...d.logs].some((x) => x.demo);
+  function go(i, f = {}) {
+    G(i === -1 ? 1 : i);
+    F(i === -1 ? { status: "库存不足" } : f);
+    Q("");
+    M(null);
+    H(false);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    function press(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        go(1);
+        search.current.focus();
+      }
+      if (e.key === "Escape") {
+        M(null);
+        H(false);
+      }
+    }
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, []);
+  async function save(fn) {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const next = structuredClone(d);
+      fn(next);
+      await persist(d, next);
+      D(next);
+      M(null);
+      A(isDemo ? "演示已更新，刷新后重置" : "已保存到本地");
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => A(""), 1500);
+    } catch (e) {
+      alert("未保存，" + e.message);
+    } finally {
+      busy.current = false;
+    }
+  }
+  const clear = () =>
+    isDemo
+      ? confirm("重置本页的所有演示操作？") && window.location.reload()
+      : confirm(
+          "永久清除演示元器件及其关联的流水与采购记录？自建记录会保留。",
+        ) &&
+        save((a) => {
+          for (let k of ["parts", "logs", "orders"])
+            a[k] = a[k].filter((x) => !x.demo);
+        });
+  function remove(rows) {
+    if (confirm("确定删除 " + rows.length + " 条库存记录？历史流水将保留。"))
+      save((a) => {
+        a.parts = a.parts.filter((p) => !rows.some((r) => r.id === p.id));
+      });
+  }
+  const detail = (p) => M({ mode: "detail", p }),
+    common = { d, summary, go, save, open: M, remove, detail, clear },
+    theme = () => save((a) => (a.dark = !a.dark));
+  return (
+    <div className={"app " + (d.dark ? "dark " : "") + (menu ? "show" : "")}>
+      {menu && <div className="veil" onClick={() => H(false)} />}
+      <aside>
+        <button className="brand" onClick={() => go(0)}>
+          <i>
+            <Cpu />
+          </i>
+          ElectroLab
+        </button>
+        <nav>
+          {titles.map((t, i) => {
+            const I = icons[i];
+            return (
+              <div key={t}>
+                {[0, 1, 6].includes(i) && (
+                  <small>
+                    {i === 0 ? "概览" : i === 1 ? "库存管理" : "系统"}
+                  </small>
+                )}
+                <button
+                  className={page === i ? "active" : ""}
+                  onClick={() => go(i)}
+                >
+                  <I />
+                  {t}
+                  {i === 5 && d.orders.some((o) => o.state !== "已入库") && (
+                    <em>
+                      {d.orders.filter((o) => o.state !== "已入库").length}
+                    </em>
+                  )}
+                </button>
+              </div>
+            );
+          })}
+        </nav>
+        <button className="disk" onClick={() => go(6)}>
+          <HardDrive /> {isDemo ? "临时演示" : "本地存储"} <i />
+        </button>
+      </aside>
+      <main>
+        <header>
+          <button className="bare mobile" onClick={() => H(true)}>
+            <Menu />
+          </button>
+          <div className="search">
+            <Search />
+            <input
+              ref={search}
+              placeholder="搜索型号、名称、参数…"
+              value={q}
+              onChange={(e) => {
+                if (page !== 1) go(1);
+                Q(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") G(1);
+              }}
+            />
+            {q ? (
+              <button className="bare" onClick={() => Q("")}>
+                <X />
+              </button>
+            ) : (
+              <kbd>Ctrl K</kbd>
+            )}
+          </div>
+          <button
+            className="primary"
+            title="添加元器件"
+            onClick={() => M({ mode: "add" })}
+          >
+            <Plus />
+            <span>添加元器件</span>
+          </button>
+          <button title="库存提醒" className="bare bell" onClick={() => go(-1)}>
+            <Bell />
+            {!!low.length && <i />}
+          </button>
+          <button title="切换主题" className="bare" onClick={theme}>
+            {d.dark ? <Sun /> : <Moon />}
+          </button>
+          <button className="avatar" title="个人设置" onClick={() => go(7)}>
+            {d.user[0]?.toUpperCase()}
+          </button>
+        </header>
+        <article>
+          <div className="title">
+            <h1>{titles[page]}</h1>
+            {isDemo ? (
+              <button className="demo" onClick={clear} title="重置演示">
+                公开演示 · 刷新重置
+              </button>
+            ) : (
+              demo && (
+                <button className="demo" title="清除演示数据" onClick={clear}>
+                  含演示数据 <X size={14} />
+                </button>
+              )
+            )}
+            <span>
+              <CalendarDays />
+              {new Date().toLocaleDateString("zh-CN", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                weekday: "long",
+              })}
+            </span>
+          </div>
+          {!isDemo && page === 0 && !d.parts.length && !d.logs.length && (
+            <section className="pad" style={{ marginBottom: 18 }}>
+              <h3>开始管理库存</h3>
+              <p>
+                此浏览器暂时没有库存。已有数据请先核对原网址和浏览器，或从本地
+                JSON 备份恢复。
+              </p>
+              <div className="actions">
+                <button className="primary" onClick={() => M({ mode: "add" })}>
+                  录入第一件元件
+                </button>
+                <button onClick={() => go(6)}>导入与恢复</button>
+              </div>
+            </section>
+          )}
+          {page === 0 ? (
+            <Home {...common} low={low} />
+          ) : page === 1 ? (
+            <Inventory {...common} filter={filter} F={F} q={q} />
+          ) : page === 3 ? (
+            <section>
+              <Logs rows={d.logs} />
+            </section>
+          ) : page === 2 || page === 4 ? (
+            <Manage {...common} cat={page === 2} />
+          ) : page === 5 ? (
+            <Orders {...common} />
+          ) : page === 6 ? (
+            <Data {...common} />
+          ) : (
+            <section className="pad">
+              <h3>我的电子实验室</h3>
+              <p>当前用户 · {d.user}</p>
+              <div className="actions">
+                <button
+                  onClick={() => {
+                    let n = prompt("显示名称", d.user)?.trim();
+                    if (n) save((a) => (a.user = n));
+                  }}
+                >
+                  修改名称
+                </button>
+                <button onClick={theme}>
+                  切换到{d.dark ? "浅色" : "深色"}模式
+                </button>
+                <button onClick={() => go(6)}>备份与恢复</button>
+              </div>
+              <p>
+                {isDemo
+                  ? "这里是公开演示。所有操作仅在当前页面有效，刷新后恢复虚拟数据。请勿输入个人信息。"
+                  : "数据仅保存在当前设备的此浏览器中。更换设备前请先备份。"}
+              </p>
+            </section>
+          )}
+        </article>
+      </main>
+      {modal && (
+        <div className="overlay">
+          <section
+            role="dialog"
+            aria-modal="true"
+            key={modal.mode}
+            className="dialog"
+          >
+            <div className="head">
+              <h3>
+                {
+                  {
+                    add: "添加元器件",
+                    edit: "编辑元器件",
+                    move: "出入库登记",
+                    detail: modal.p?.members ? "规格明细" : "元器件详情",
+                    order: "新增采购",
+                  }[modal.mode]
+                }
+              </h3>
+              <button title="关闭" className="bare" onClick={() => M(null)}>
+                <X />
+              </button>
+            </div>
+            <div className="pad">
+              {modal.mode === "detail" ? (
+                <Detail {...common} p={modal.p} />
+              ) : (
+                <Editor {...common} m={modal} close={() => M(null)} />
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+load()
+  .then((initial) =>
+    createRoot(document.getElementById("root")).render(
+      <App initial={initial} />,
+    ),
+  )
+  .catch(
+    (e) =>
+      (document.getElementById("root").textContent =
+        "无法打开本地数据库，请检查浏览器存储权限并刷新。" + e.message),
+  );
