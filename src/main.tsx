@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
   House,
+  Heart,
+  Star,
+  Disc3,
   ChevronRight,
   List,
   Cpu,
@@ -44,6 +47,7 @@ import { Inventory, Orders, Detail, Manage } from "./pages";
 import "./style.css";
 import { Laboratory, Avatar, labTitles } from "./Laboratory";
 import { PersonalHome } from "./PersonalHome";
+import { Favorites, FavoriteDetail, favoritePage } from "./Favorites";
 import { LabForm } from "./LabForm";
 const titles = [
   "元器件库存",
@@ -58,6 +62,9 @@ const titles = [
   "个人介绍",
   "作品集",
   "个人主页",
+  "兴趣收藏",
+  "喜欢的明星",
+  "喜欢的专辑",
 ];
 const icons = [
   Cpu,
@@ -72,10 +79,19 @@ const icons = [
   UserRound,
   Layers3,
   House,
+  Heart,
+  Star,
+  Disc3,
 ];
 const landing = 11;
 const stockPages = [1, 2, 3, 4, 5];
-const tools = [{ overview: 0, pages: stockPages }];
+const tools = [
+  { overview: 0, pages: stockPages },
+  {
+    overview: favoritePage.all,
+    pages: [favoritePage.star, favoritePage.album],
+  },
+];
 
 function ToolGroup({ overview, pages, page, go, children }) {
   const [manual, setManual] = useState<boolean | null>(null);
@@ -462,6 +478,8 @@ function App({ initial }) {
           )}
           {page === landing ? (
             <PersonalHome {...common} />
+          ) : Object.values(favoritePage).includes(page) ? (
+            <Favorites {...common} page={page} key={page} />
           ) : page >= 8 ? (
             <Laboratory {...common} key={page} page={page} filter={filter} />
           ) : page === 0 ? (
@@ -538,6 +556,7 @@ function App({ initial }) {
                     detail: modal.p?.members ? "规格明细" : "元器件详情",
                     order: "新增采购",
                     ...labTitles,
+                    favoriteDetail: "收藏详情",
                   }[modal.mode]
                 }
               </h3>
@@ -548,6 +567,8 @@ function App({ initial }) {
             <div className="pad">
               {labTitles[modal.mode] ? (
                 <LabForm m={modal} d={d} save={save} close={() => M(null)} />
+              ) : modal.mode === "favoriteDetail" ? (
+                <FavoriteDetail {...common} item={modal.p} />
               ) : modal.mode === "detail" ? (
                 <Detail {...common} p={modal.p} />
               ) : (

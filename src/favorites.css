@@ -1,0 +1,286 @@
+.favBanner,
+.emptyShelf,
+.turntable,
+.favArt,
+.sleeve {
+  display: flex;
+  align-items: center;
+}
+.favBanner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 172px;
+  padding: 30px 32% 30px 4%;
+  background: linear-gradient(
+    115deg,
+    var(--panel) 10%,
+    var(--tint) 70%,
+    #b59eff55
+  );
+}
+.favBanner h2 {
+  margin: 0 0 10px;
+  letter-spacing: 0.04em;
+}
+.favBanner h2 svg.lucide {
+  color: var(--blue);
+  width: 25px;
+  height: 25px;
+}
+.favorites p,
+.favDetail p {
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 0.92rem;
+}
+.turntable {
+  position: absolute;
+  width: 188px;
+  height: 126px;
+  right: 7%;
+  transform: rotate(-10deg);
+  z-index: -1;
+}
+.vinyl {
+  position: absolute;
+  right: 0;
+  width: 64%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      #fafafa 2%,
+      #d584a2 2.5% 25%,
+      #171725 26% 29%,
+      transparent 30%
+    ),
+    conic-gradient(
+      #fff0,
+      #ffffff47,
+      #fff0 28%,
+      #fff0 50%,
+      #ffffff47,
+      #fff0 78%
+    ),
+    repeating-radial-gradient(circle, #191927 0 2px, #343449 2px 3px);
+  box-shadow: 1px 5px 14px #16153a25;
+}
+.turntable div {
+  background: linear-gradient(145deg, #3777ef, #8159df 65%, #f09bc2);
+  width: 67%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 9px 20px #422e9c33;
+  border: 1px solid #ffffff6b;
+}
+.turntable div svg.lucide {
+  color: white;
+  width: 50%;
+  height: 50%;
+}
+.turntable > svg.lucide {
+  position: absolute;
+  left: -27%;
+  width: 24%;
+  height: 24%;
+  color: #9a73ec;
+  top: 8%;
+}
+.favShelf {
+  margin-top: 20px;
+  padding: 0 24px 22px;
+  --accent: var(--blue);
+  --pale: var(--tint);
+}
+.favShelf.album {
+  --accent: #9d69e6;
+  --pale: #956de51c;
+}
+.favShelf h3 svg,
+.emptyShelf i {
+  color: var(--accent);
+}
+.favShelf h3 small,
+.favGrid small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.emptyShelf {
+  gap: 18px;
+  background: var(--head);
+  border-radius: 12px;
+  padding: 22px;
+}
+.emptyShelf i {
+  background: var(--pale);
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  transform: rotate(-8deg);
+}
+.emptyShelf i svg.lucide {
+  width: 29px;
+  height: 29px;
+}
+.emptyShelf button {
+  margin-left: auto;
+}
+.emptyShelf p {
+  margin-top: 5px;
+}
+.favGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr));
+  gap: 20px;
+}
+.favGrid button {
+  display: block;
+  text-align: left;
+  overflow: hidden;
+  border: 0;
+  padding: 0 0 8px;
+}
+.favGrid strong,
+.favGrid small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 8px;
+  font-size: 0.95rem;
+}
+.favGrid small {
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+.favArt {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
+.sleeve {
+  background: var(--tint);
+  color: var(--blue);
+  justify-content: center;
+  border-radius: 12px;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4/5;
+}
+.sleeve svg.lucide {
+  width: 30%;
+  height: 30%;
+}
+.sleeve img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.album .sleeve {
+  width: 82%;
+  aspect-ratio: 1;
+  background: #9760db20;
+  color: #986de0;
+}
+.favArt .vinyl {
+  width: 76%;
+  z-index: -1;
+  right: 4%;
+  transition: transform 0.35s;
+}
+button:is(:focus-visible, :hover) .vinyl {
+  transform: translateX(5%) rotate(50deg);
+}
+.pinned {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  color: #e54d81;
+  fill: currentColor;
+  stroke: white;
+}
+.favDetail {
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.favDetail img {
+  object-fit: contain;
+}
+.favDetail h2 {
+  margin: 0 0 10px;
+}
+.favDetail h3,
+.favDetail .actions,
+.favDetail a {
+  margin-top: 20px;
+}
+.favDetail a {
+  display: inline-block;
+}
+.favDetail p {
+  white-space: pre-line;
+}
+.favDetail .actions,
+.favShelf .actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .turntable {
+    width: 104px;
+    right: 2%;
+  }
+  .favBanner {
+    padding: 18px 36% 18px 16px;
+    min-height: 134px;
+  }
+  .favBanner h2 {
+    font-size: 1.15rem;
+  }
+  .favShelf {
+    padding: 0 14px 14px;
+  }
+  .favorites p {
+    font-size: 0.82rem;
+  }
+  .emptyShelf {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 15px;
+    gap: 12px;
+  }
+  .emptyShelf i {
+    width: 42px;
+    height: 42px;
+  }
+  .emptyShelf button {
+    margin: 0;
+    grid-column: 2;
+    justify-self: start;
+  }
+  .favGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .favDetail {
+    display: block;
+  }
+  .favDetail .favArt {
+    width: min(72%, 250px);
+    margin: 0 auto 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .favArt .vinyl {
+    transition: none;
+  }
+}

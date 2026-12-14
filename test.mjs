@@ -145,3 +145,37 @@ test("旧备份兼容，项目与作品空白初始化，改名和删除保留�
   assert.deepEqual(copy.logs, beforeDelete.logs);
   assert.deepEqual(copy.parts, beforeDelete.parts);
 });
+test("兴趣收藏兼容旧备份，支持保存编辑、校验及独立删除", () => {
+  const db = seed();
+  validateLab(db);
+  assert.equal(db.favorites, undefined);
+  const star = {
+    kind: "star",
+    id: "1",
+    title: "测试",
+    subtitle: "",
+    highlight: "",
+    summary: "",
+    photo: "",
+    tags: "",
+    link: "",
+    featured: false,
+  };
+  putEntry(db, "favorites", star);
+  putEntry(db, "favorites", { ...star, id: "2", kind: "album" });
+  putEntry(db, "favorites", { ...star, featured: true });
+  const copy = JSON.parse(JSON.stringify(db));
+  validateLab(copy);
+  assert.equal(copy.favorites.length, 2);
+  assert.equal(copy.favorites[1].featured, true);
+  removeEntry(copy, "favorites", "1");
+  assert.equal(copy.favorites[0].kind, "album");
+  assert.equal(copy.favorites.length, 1);
+  for (const patch of [
+    { kind: "bad" },
+    { title: " " },
+    { link: "javascript:void(0)" },
+    { photo: "bad" },
+  ])
+    assert.throws(() => validateLab({ favorites: [{ ...star, ...patch }] }));
+});

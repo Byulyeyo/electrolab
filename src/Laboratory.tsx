@@ -42,6 +42,8 @@ export const projectDefaults = () => ({
 });
 export const labTitles = {
   profile: "编辑个人介绍",
+  star: "明星收藏",
+  album: "专辑收藏",
   project: "项目档案",
   work: "作品档案",
   note: "项目日志",

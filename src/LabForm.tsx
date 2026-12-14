@@ -21,19 +21,34 @@ async function shrink(file: File, avatar: boolean) {
   return canvas.toDataURL("image/webp", 0.85);
 }
 export function LabForm({ m, d, save, close }) {
-  const bio = m.mode === "profile",
+  const album = m.mode === "album",
+    favorite = album || m.mode === "star",
+    bio = m.mode === "profile",
     project = m.mode === "project",
     note = m.mode === "note",
     batch = m.mode === "batch";
   const [p, S] = useState<any>(() =>
-    bio
-      ? { ...profileDefaults, ...d.profile, user: d.user }
-      : note
-        ? m.n || { id: uid(), date: today(), text: "" }
-        : m.p ||
-          (project
-            ? projectDefaults()
-            : { ...emptyWork(), projectId: m.projectId || "" }),
+    favorite
+      ? m.p || {
+          id: uid(),
+          kind: m.mode,
+          title: "",
+          photo: "",
+          subtitle: "",
+          highlight: "",
+          tags: "",
+          summary: "",
+          link: "",
+          featured: false,
+        }
+      : bio
+        ? { ...profileDefaults, ...d.profile, user: d.user }
+        : note
+          ? m.n || { id: uid(), date: today(), text: "" }
+          : m.p ||
+            (project
+              ? projectDefaults()
+              : { ...emptyWork(), projectId: m.projectId || "" }),
   );
   const [file, F] = useState(""),
     [loading, L] = useState(false),
@@ -82,7 +97,13 @@ export function LabForm({ m, d, save, close }) {
   const photo = (
     <div className="pickpic">
       <label>
-        {bio ? "头像" : "作品封面"}
+        {favorite
+          ? album
+            ? "专辑封面"
+            : "明星照片"
+          : bio
+            ? "头像"
+            : "作品封面"}
         <input
           type="file"
           disabled={loading}
@@ -152,7 +173,7 @@ export function LabForm({ m, d, save, close }) {
           if (!preview.length) throw Error("请先选择作品文件");
           a.works = [...preview, ...(a.works || [])];
         } else
-          putEntry(a, project ? "projects" : "works", {
+          putEntry(a, favorite ? "favorites" : project ? "projects" : "works", {
             ...p,
             title: p.title.trim(),
           });
@@ -166,7 +187,27 @@ export function LabForm({ m, d, save, close }) {
   }
   return (
     <form className="labform" onSubmit={submit}>
-      {bio ? (
+      {favorite ? (
+        <>
+          {photo}
+          <div className="grid">
+            {field("title", album ? "专辑名称" : "明星姓名", "text", true)}
+            {field("subtitle", album ? "歌手或乐队" : "身份或组合")}
+          </div>
+          {field("highlight", album ? "最喜欢的曲目" : "最喜欢的作品")}
+          {field("summary", "喜欢的理由", "area")}
+          {field("tags", "标签（逗号分隔）")}
+          {field("link", album ? "收听链接" : "相关链接", "url")}
+          <label className="feature">
+            <input
+              type="checkbox"
+              checked={p.featured}
+              onChange={(e) => patch({ featured: e.target.checked })}
+            />
+            置顶收藏
+          </label>
+        </>
+      ) : bio ? (
         <>
           {photo}
           <div className="grid">
@@ -321,15 +362,17 @@ export function LabForm({ m, d, save, close }) {
         >
           {loading
             ? "处理中…"
-            : batch
-              ? "确认导入"
-              : note
-                ? "保存日志"
-                : bio
-                  ? "保存介绍"
-                  : project
-                    ? "保存项目"
-                    : "保存作品"}
+            : favorite
+              ? "保存收藏"
+              : batch
+                ? "确认导入"
+                : note
+                  ? "保存日志"
+                  : bio
+                    ? "保存介绍"
+                    : project
+                      ? "保存项目"
+                      : "保存作品"}
         </button>
       </footer>
     </form>

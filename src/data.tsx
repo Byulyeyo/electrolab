@@ -251,13 +251,14 @@ export function Data({ d, save, clear }: any) {
                     onClick={() =>
                       confirm(
                         isCloud
-                          ? "确定用此备份覆盖所有设备共用的库存、个人介绍、项目和作品？备份中缺少的内容会被清空。"
-                          : "确定覆盖当前全部数据？备份中缺少的个人介绍、项目和作品会被清空。",
+                          ? "确定用此备份覆盖所有设备共用的库存、个人介绍、项目、作品和兴趣收藏？备份中缺少的内容会被清空。"
+                          : "确定覆盖当前全部数据？备份中缺少的个人介绍、项目、作品和兴趣收藏会被清空。",
                       ) &&
                       save((a) => {
                         delete a.profile;
                         delete a.projects;
                         delete a.works;
+                        delete a.favorites;
                         Object.assign(a, preview.a);
                         S(null);
                       })

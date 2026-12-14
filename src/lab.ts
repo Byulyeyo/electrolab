@@ -33,7 +33,18 @@ export type Work = Entry & {
   photo: string;
   source: string;
 };
-export type Lab = { profile?: Profile; projects?: Project[]; works?: Work[] };
+export type Favorite = Entry & {
+  kind: "star" | "album";
+  subtitle: string;
+  highlight: string;
+  photo: string;
+};
+export type Lab = {
+  favorites?: Favorite[];
+  profile?: Profile;
+  projects?: Project[];
+  works?: Work[];
+};
 export const normName = (s: string) => s.trim().toLowerCase();
 export function checkURL(url: string) {
   if (!url) return;
@@ -56,12 +67,12 @@ export function validateLab(db: Lab) {
   }
   if (db.profile !== undefined)
     checkFields(db.profile, "headline about skills organization link photo");
-  for (const rows of [projects, works]) {
+  for (const rows of [projects, works, db.favorites ?? []]) {
     if (
       !Array.isArray(rows) ||
       new Set(rows.map((e) => e.id)).size !== rows.length
     )
-      throw Error("请检查项目或作品编号");
+      throw Error("请检查项目、作品或收藏编号");
     for (const x of rows) {
       checkFields(x, "id title summary tags link");
       if (!x.id || !x.title.trim() || typeof x.featured !== "boolean")
@@ -78,13 +89,17 @@ export function validateLab(db: Lab) {
       throw Error("结束日期不能早于开始日期");
     for (const n of p.notes) checkFields(n, "date text id");
   }
+  for (const f of db.favorites ?? []) {
+    checkFields(f, "kind subtitle highlight photo");
+    if (!["star", "album"].includes(f.kind)) throw Error("收藏类型无效");
+  }
   for (const w of works) {
     checkFields(w, "projectId kind version date design tests photo source");
     if (w.projectId && !projects.some((p) => p.id === w.projectId))
       throw Error("关联项目不存在");
   }
 }
-export function putEntry(db, kind: "projects" | "works", record) {
+export function putEntry(db, kind: "projects" | "works" | "favorites", record) {
   const rows = (db[kind] ??= []);
   const i = rows.findIndex((x) => x.id === record.id);
   if (i < 0) rows.unshift(record);
