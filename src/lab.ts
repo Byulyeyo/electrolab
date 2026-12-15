@@ -35,12 +35,16 @@ export type Work = Entry & {
 };
 export type Favorite = Entry & {
   kind: "star" | "album";
+  tracks?: string;
+  release?: string;
   subtitle: string;
   highlight: string;
   photo: string;
 };
 export type Lab = {
   favorites?: Favorite[];
+  stockDark?: boolean;
+  noMotion?: boolean;
   profile?: Profile;
   projects?: Project[];
   works?: Work[];
@@ -51,6 +55,21 @@ export function checkURL(url: string) {
   const u = new URL(url);
   if (!["http:", "https:"].includes(u.protocol) || u.username || u.password)
     throw Error("请填写有效的 http 或 https 链接");
+}
+// Optional track rows use "title | duration | audio URL". Text-only rows are valid.
+export function trackRows(text = "") {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [title, duration = "", url = "", ...extra] = line
+        .split("|")
+        .map((s) => s.trim());
+      if (!title || extra.length) throw Error("请检查曲目名称和分隔符");
+      if (url) checkURL(url);
+      return { title, duration, url };
+    });
 }
 export function validateLab(db: Lab) {
   const projects = db.projects ?? [],
@@ -91,6 +110,12 @@ export function validateLab(db: Lab) {
   }
   for (const f of db.favorites ?? []) {
     checkFields(f, "kind subtitle highlight photo");
+    if (f.release !== undefined && typeof f.release !== "string")
+      throw Error("发行信息无效");
+    if (f.tracks !== undefined) {
+      if (typeof f.tracks !== "string") throw Error("曲目格式无效");
+      trackRows(f.tracks);
+    }
     if (!["star", "album"].includes(f.kind)) throw Error("收藏类型无效");
   }
   for (const w of works) {

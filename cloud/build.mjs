@@ -41,6 +41,13 @@ for (const path of [
   "index.html",
   ...readdirSync("dist/client/assets").map((n) => "assets/" + n),
 ]) {
+  if (path.endsWith(".webp")) {
+    assets["/" + path] = [
+      readFileSync("dist/client/" + path, "base64"),
+      "image/webp",
+    ];
+    continue;
+  }
   assets["/" + path] = [
     readFileSync("dist/client/" + path, "utf8"),
     path.endsWith(".js")
@@ -73,6 +80,7 @@ export default {async fetch(req,env){
  }
  const file=assets[path==='/'?'/index.html':path]
  if(!file)return new Response('Not found',{status:404})
+ if(file[1]==="image/webp")return new Response(Uint8Array.from(atob(file[0]),c=>c.charCodeAt(0)),{headers:{"Content-Type":file[1],"Cache-Control":"private, max-age=86400"}})
  return new Response(file[0],{headers:{'Content-Type':file[1]+'; charset=utf-8','Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'}})
 }}
 `;

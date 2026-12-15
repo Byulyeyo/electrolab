@@ -404,3 +404,40 @@ export function Home({ d, summary, go, detail, low }: any) {
     </>
   );
 }
+export function StockStrip({ summary, d, low, go }) {
+  const vals = [
+    summary.length,
+    summary.reduce((n, p) => n + sum(p), 0),
+    money(d.parts.reduce((n, p) => n + p.price * sum(p), 0)),
+    low.length,
+  ];
+  return (
+    <div className="stockStrip">
+      {["元件种类", "库存总量", "库存估值", "库存不足"].map((label, i) => (
+        <button
+          key={label}
+          onClick={() => go(i === 3 ? -1 : 0)}
+          title={i === 3 ? "查看库存不足" : "查看库存概览"}
+        >
+          <small>{label}</small>
+          <b>{vals[i].toLocaleString()}</b>
+          <svg viewBox="0 0 80 36" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              d={
+                [
+                  "M0 18Q10 -10 20 18T40 18T60 18T80 18",
+                  "M0 28H10V8H31V28H49V8H70V28H80",
+                  "M0 28L20 8L40 28L60 8L80 28",
+                  "M0 20H25L33 5L45 31L52 20H80",
+                ][i]
+              }
+            />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+}

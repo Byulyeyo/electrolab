@@ -194,6 +194,21 @@ export function LabForm({ m, d, save, close }) {
             {field("title", album ? "专辑名称" : "明星姓名", "text", true)}
             {field("subtitle", album ? "歌手或乐队" : "身份或组合")}
           </div>
+          {album && (
+            <>
+              {field("release", "发行信息", "text", false, "年份 · 专辑类型")}
+              {field(
+                "tracks",
+                "曲目列表（每行一首）",
+                "area",
+                false,
+                "曲名 | 时长 | 音频直链",
+              )}
+              <small>
+                可以只写曲名。填写音频直链后可站内播放，播放时会连接音频来源。音乐平台页面请填在收听链接中。
+              </small>
+            </>
+          )}
           {field("highlight", album ? "最喜欢的曲目" : "最喜欢的作品")}
           {field("summary", "喜欢的理由", "area")}
           {field("tags", "标签（逗号分隔）")}

@@ -7,7 +7,6 @@ import {
   Pencil,
   Plus,
   Star,
-  UserRound,
   ArrowUpRight,
 } from "lucide-react";
 import { Avatar } from "./Laboratory";
@@ -15,119 +14,28 @@ import type { DB } from "./model";
 import type { Project, Work } from "./lab";
 import "./personal.css";
 
-// Isometric PCB illustration, kept separate from the user's work covers.
-function Circuit() {
+function Circuit({ logo }) {
   return (
-    <svg
-      className="circuit"
-      aria-hidden="true"
-      viewBox="0 0 420 260"
-      fill="none"
-    >
-      <defs>
-        <pattern id="dots" width="20" height="12" patternUnits="userSpaceOnUse">
-          <circle cx="4" cy="4" r="1" fill="currentColor" opacity=".26" />
-        </pattern>
-        <g
-          id="traces"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        >
+    <div className="circuit" aria-hidden="true">
+      <svg viewBox="0 0 500 340" fill="none">
+        <g stroke="currentColor" strokeWidth=".7" opacity=".5">
+          <path d="M4 193L258 5M38 243L329 26M114 315L486 57M0 117L355 337M105 1L493 230M226 4L489 158" />
           {[
-            "M44 -29H79L107 -57H160",
-            "M44 -19H95L110 -34H142",
-            "M44 -9H118L151 24H188",
-            "M44 1H95L134 40H161",
-            "M44 11H80L124 55H141",
-            "M44 21H70L100 51V83",
-            "M44 31H59L85 57V110",
-          ].map((path, i) => (
-            <path key={i} d={path} />
-          ))}
-          {[
-            [160, -57],
-            [142, -34],
-            [188, 24],
-            [161, 40],
-            [141, 55],
-            [100, 83],
-            [85, 110],
+            [54, 156],
+            [373, 136],
+            [186, 67],
+            [452, 206],
+            [127, 196],
+            [286, 294],
           ].map(([x, y]) => (
-            <circle key={x} cx={x} cy={y} r="3.5" fill="var(--panel)" />
+            <circle key={x} cx={x} cy={y} r="3" fill="var(--panel)" />
           ))}
         </g>
-        <g id="pins">
-          {Array.from({ length: 9 }, (_, i) => (
-            <rect
-              key={i}
-              x={-39 + i * 9}
-              y="-56"
-              width="5.8"
-              height="14"
-              rx="1"
-              fill="#f9fcff"
-              stroke="#4b81ee"
-              strokeWidth="1.2"
-            />
-          ))}
-        </g>
-      </defs>
-      <rect width="420" height="260" fill="url(#dots)" />
-      <g transform="translate(218 151) matrix(1 .56 -1 .56 0 0)">
-        {[0, 90, 180, 270].map((a) => (
-          <use
-            key={a}
-            href="#traces"
-            transform={"rotate(" + a + ")"}
-            opacity=".5"
-          />
-        ))}
-        <rect
-          x="-53"
-          y="-53"
-          width="106"
-          height="106"
-          rx="8"
-          fill="#427aea"
-          opacity=".14"
-        />
-        <g transform="translate(-9 -9)">
-          {[0, 90, 180, 270].map((a) => (
-            <use key={a} href="#pins" transform={"rotate(" + a + ")"} />
-          ))}
-          <rect x="-46" y="-46" width="92" height="92" rx="5" fill="#1642ac" />
-          <path d="M-46 42l-12 -12 88 -88 16 16v84Z" fill="#194ab7" />
-          <g transform="translate(-13 -13)">
-            <rect
-              x="-46"
-              y="-46"
-              width="92"
-              height="92"
-              rx="5"
-              fill="#2763ee"
-              stroke="#679aff"
-              strokeWidth="2"
-            />
-            <rect
-              x="-39"
-              y="-39"
-              width="78"
-              height="78"
-              rx="3"
-              stroke="#8cb9ff"
-            />
-            <circle cx="-32" cy="32" r="2.5" fill="white" />
-            <path
-              d="M-32 1H-17L-8 -20 3 20 13 1H32"
-              stroke="white"
-              strokeWidth="4"
-              strokeLinejoin="round"
-            />
-          </g>
-        </g>
-      </g>
-    </svg>
+      </svg>
+      <div className="ceramic">
+        {logo ? <img src={logo} alt="" /> : <Cpu />}
+      </div>
+    </div>
   );
 }
 function Preview({
@@ -145,7 +53,7 @@ function Preview({
     Icon = projects ? FolderKanban : Layers3;
   const records = [...items]
     .sort((a, b) => Number(b.featured) - Number(a.featured))
-    .slice(0, 3);
+    .slice(0, projects ? 3 : 2);
   return (
     <section
       className={"previewArea " + (projects ? "historyArea" : "worksArea")}
@@ -222,9 +130,11 @@ function Preview({
 }
 export function PersonalHome({
   d,
+  logo,
   go,
   open,
 }: {
+  logo?: string;
   d: DB;
   go: Function;
   open: Function;
@@ -233,12 +143,16 @@ export function PersonalHome({
   return (
     <div className="personal">
       <section className="welcome">
-        <Circuit />
+        <Circuit logo={logo} />
         <div className="identity">
-          <div className="portrait">{b ? <Avatar d={d} /> : <UserRound />}</div>
+          {b?.photo && (
+            <div className="portrait">
+              <Avatar d={d} />
+            </div>
+          )}
           <div>
             <small>个人介绍</small>
-            <h2>{b ? d.user : labName}</h2>
+            <h2>{b ? "你好，我是 " + d.user : labName}</h2>
             {b && (
               <div>
                 {[b.headline, b.organization].filter(Boolean).join(" · ")}
@@ -246,9 +160,7 @@ export function PersonalHome({
             )}
           </div>
         </div>
-        <p>
-          {b ? b.about : "介绍一下自己，写下你感兴趣的技术和正在探索的方向。"}
-        </p>
+        <p>{b ? b.about : "记录电路、代码与生活。"}</p>
         {b?.skills && (
           <div className="skills">
             {b.skills

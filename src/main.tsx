@@ -1,6 +1,6 @@
 import { labName, siteName } from "./brand";
 import { createRoot } from "react-dom/client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   House,
   Heart,
@@ -43,13 +43,15 @@ import {
   provisional,
 } from "./cloud";
 import { grouped } from "./groups";
-import { Home, Logs } from "./home";
+import { Home, Logs, StockStrip } from "./home";
 import { Inventory, Orders, Detail, Manage } from "./pages";
 import "./style.css";
 import { Laboratory, Avatar, labTitles } from "./Laboratory";
 import { PersonalHome } from "./PersonalHome";
 import { Favorites, FavoriteDetail, favoritePage } from "./Favorites";
 import { LabForm } from "./LabForm";
+import { Player, playlist } from "./Player";
+import "./themes.css";
 const siteLogo = document.querySelector<HTMLLinkElement>(
   'link[rel="icon"][href^="data:image/png;base64,"]',
 )?.href;
@@ -151,6 +153,14 @@ function App({ initial }) {
     [menu, H] = useState(false),
     [toast, A] = useState("");
   const inventory = page === 0 || stockPages.includes(page);
+  const hobby = Object.values(favoritePage).includes(page);
+  const area = inventory ? "bench" : hobby ? "glass" : "studio";
+  const dark = inventory ? (d.stockDark ?? true) : d.dark;
+  const [selection, selectTrack] = useState({ key: "", request: 0 });
+  const current = selection.key;
+  const play = (key: string) =>
+    selectTrack((prev) => ({ key, request: prev.request + 1 }));
+  const queue = useMemo(() => playlist(d.favorites || []), [d.favorites]);
   const search = useRef<HTMLInputElement>(null),
     busy = useRef(false),
     timer = useRef<any>(0);
@@ -200,6 +210,8 @@ function App({ initial }) {
     low = summary.filter((p) => sum(p) <= p.min),
     demo = [...d.parts, ...d.orders, ...d.logs].some((x) => x.demo);
   function go(i, f = {}) {
+    if (i !== landing && !Object.values(favoritePage).includes(i))
+      selectTrack({ key: "", request: 0 });
     G(i === -1 ? 1 : i);
     F(i === -1 ? { status: "库存不足" } : f);
     Q("");
@@ -271,7 +283,11 @@ function App({ initial }) {
   }
   const detail = (p) => M({ mode: "detail", p }),
     common = { d, summary, go, save, open: M, remove, detail, clear },
-    theme = () => save((a) => (a.dark = !a.dark));
+    theme = () =>
+      save((a) => {
+        if (inventory) a.stockDark = !dark;
+        else a.dark = !dark;
+      });
   const pendingOrders = d.orders.filter((o) => o.state !== "已入库").length;
   function navItem(i: number) {
     const Icon = icons[i];
@@ -289,7 +305,17 @@ function App({ initial }) {
     );
   }
   return (
-    <div className={"app " + (d.dark ? "dark " : "") + (menu ? "show" : "")}>
+    <div
+      data-page={page}
+      className={
+        "app " +
+        area +
+        " " +
+        (dark ? "dark " : "") +
+        (d.noMotion ? "still " : "") +
+        (menu ? "show" : "")
+      }
+    >
       {menu && <div className="veil" onClick={() => H(false)} />}
       <aside>
         <button className="brand" onClick={() => go(landing)}>
@@ -377,7 +403,7 @@ function App({ initial }) {
             <>
               <strong className="labName">
                 {siteLogo && <img className="siteLogo" src={siteLogo} alt="" />}
-                {labName}
+                {hobby ? "爱好实验室 / 兴趣收藏" : labName}
               </strong>
               <button className="enterStock" onClick={() => go(0)}>
                 <Cpu />
@@ -386,13 +412,13 @@ function App({ initial }) {
             </>
           )}
           <button title="切换主题" className="bare" onClick={theme}>
-            {d.dark ? <Sun /> : <Moon />}
+            {dark ? <Sun /> : <Moon />}
           </button>
           <button className="avatar" title="个人介绍" onClick={() => go(9)}>
             <Avatar d={d} />
           </button>
         </header>
-        <article>
+        <article key={page + ":" + ((filter as any).record || "")}>
           {isCloud && (
             <div className="cloudbar">
               <button className="link" onClick={() => refresh.current()}>
@@ -459,7 +485,7 @@ function App({ initial }) {
             </p>
           )}
           <div className="title">
-            <h1>{titles[page]}</h1>
+            <h1>{page === favoritePage.all ? "爱好实验室" : titles[page]}</h1>
             {isDemo ? (
               <button className="demo" onClick={clear} title="重置演示">
                 公开演示 · 刷新重置
@@ -499,7 +525,7 @@ function App({ initial }) {
             </section>
           )}
           {page === landing ? (
-            <PersonalHome {...common} />
+            <PersonalHome {...common} logo={siteLogo} />
           ) : Object.values(favoritePage).includes(page) ? (
             <Favorites {...common} page={page} key={page} />
           ) : page >= 8 ? (
@@ -520,7 +546,10 @@ function App({ initial }) {
               <Home {...common} low={low} />
             </>
           ) : page === 1 ? (
-            <Inventory {...common} filter={filter} F={F} q={q} />
+            <>
+              <StockStrip {...common} low={low} />
+              <Inventory {...common} filter={filter} F={F} q={q} />
+            </>
           ) : page === 3 ? (
             <section>
               <Logs rows={d.logs} />
@@ -547,6 +576,9 @@ function App({ initial }) {
                 <button onClick={theme}>
                   切换到{d.dark ? "浅色" : "深色"}模式
                 </button>
+                <button onClick={() => save((a) => (a.noMotion = !a.noMotion))}>
+                  {d.noMotion ? "开启动画" : "关闭动画"}
+                </button>
                 <button onClick={() => go(6)}>备份与恢复</button>
               </div>
               <p>
@@ -559,11 +591,31 @@ function App({ initial }) {
             </section>
           )}
         </article>
+        {(hobby || page === landing) && (
+          <Player
+            request={selection.request}
+            queue={queue}
+            current={current}
+            play={play}
+            albums={d.favorites || []}
+            open={M}
+            go={go}
+            home={page === landing}
+          />
+        )}
       </main>
       {modal && (
-        <div className="overlay">
+        <div
+          className={
+            "overlay " +
+            (modal.mode === "favoriteDetail" ? "collectionDetail" : "")
+          }
+        >
           <section
             role="dialog"
+            aria-label={
+              modal.mode === "favoriteDetail" ? modal.p.title : undefined
+            }
             aria-modal="true"
             key={modal.mode}
             className="dialog"
@@ -590,7 +642,12 @@ function App({ initial }) {
               {labTitles[modal.mode] ? (
                 <LabForm m={modal} d={d} save={save} close={() => M(null)} />
               ) : modal.mode === "favoriteDetail" ? (
-                <FavoriteDetail {...common} item={modal.p} />
+                <FavoriteDetail
+                  {...common}
+                  item={modal.p}
+                  play={play}
+                  current={current}
+                />
               ) : modal.mode === "detail" ? (
                 <Detail {...common} p={modal.p} />
               ) : (

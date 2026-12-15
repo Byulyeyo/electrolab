@@ -1,5 +1,11 @@
 import test from "node:test";
-import { putEntry, removeEntry, readWorks, validateLab } from "./src/lab.ts";
+import {
+  trackRows,
+  putEntry,
+  removeEntry,
+  readWorks,
+  validateLab,
+} from "./src/lab.ts";
 import assert from "node:assert/strict";
 import {
   seed,
@@ -178,4 +184,13 @@ test("兴趣收藏兼容旧备份，支持保存编辑、校验及独立删除",
     { photo: "bad" },
   ])
     assert.throws(() => validateLab({ favorites: [{ ...star, ...patch }] }));
+});
+test("专辑曲目可选，允许纯文字与 HTTP 音频，拒绝不安全链接", () => {
+  assert.deepEqual(trackRows(), []);
+  const rows = trackRows("序曲\n日光 | 03:00 | https://example.org/a.mp3");
+  assert.equal(rows[0].url, "");
+  assert.equal(rows[1].title, "日光");
+  assert.equal(rows[1].duration, "03:00");
+  assert.throws(() => trackRows("歌名 || javascript:alert(1)"));
+  assert.throws(() => trackRows(" | 00:00 | https://example.org"));
 });

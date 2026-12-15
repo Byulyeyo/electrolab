@@ -8,11 +8,11 @@ import {
   Pencil,
   Plus,
   Shuffle,
-  Sparkles,
+  Play,
   Star,
   Trash2,
 } from "lucide-react";
-import { removeEntry, type Favorite } from "./lab";
+import { trackRows, removeEntry, type Favorite } from "./lab";
 import "./favorites.css";
 
 export const favoritePage = { all: 12, star: 13, album: 14 };
@@ -37,19 +37,26 @@ function Art({ item }: { item: Favorite }) {
 }
 export function FavoriteDetail({
   item,
+  play,
+  current,
   save,
   open,
 }: {
   item: Favorite;
+  play: Function;
+  current: string;
   save: Function;
   open: Function;
 }) {
   const album = item.kind === "album";
+  const rows = trackRows(item.tracks);
   return (
     <div className="favDetail">
       <Art item={item} />
       <div>
+        <small>{album ? "A L B U M" : "A R T I S T"}</small>
         <h2>{item.title}</h2>
+        {item.release && <p>{item.release}</p>}
         {item.subtitle && <p>{item.subtitle}</p>}
         {item.highlight && (
           <>
@@ -57,21 +64,6 @@ export function FavoriteDetail({
             <p>{item.highlight}</p>
           </>
         )}
-        {item.summary && (
-          <>
-            <h3>喜欢的理由</h3>
-            <p>{item.summary}</p>
-          </>
-        )}
-        <div className="skills">
-          {item.tags
-            .split(/[,，、]/)
-            .map((t) => t.trim())
-            .filter(Boolean)
-            .map((t, i) => (
-              <span key={i}>{t}</span>
-            ))}
-        </div>
         {item.link && (
           <a href={item.link} target="_blank" rel="noreferrer">
             <ExternalLink /> {album ? "打开收听链接" : "查看相关链接"}
@@ -93,6 +85,52 @@ export function FavoriteDetail({
           </button>
         </div>
       </div>
+      {album && rows.length > 0 && (
+        <div className="tracklist">
+          <h3>曲目列表</h3>
+          {rows.map((t, i) => {
+            const key = item.id + ":" + i;
+            const info = (
+              <>
+                <small>{String(i + 1).padStart(2, "0")}</small>
+                <strong>{t.title}</strong>
+                <small>{t.duration}</small>
+              </>
+            );
+            return t.url ? (
+              <button
+                className={current === key ? "selected" : ""}
+                key={i}
+                onClick={() => {
+                  play(key);
+                }}
+              >
+                {info}
+                <Play />
+              </button>
+            ) : (
+              <div key={i}>{info}</div>
+            );
+          })}
+        </div>
+      )}
+      <div className="thoughts">
+        {item.summary && (
+          <>
+            <h3>{album ? "收藏感想" : "喜欢的理由"}</h3>
+            <p>{item.summary}</p>
+          </>
+        )}
+        <div className="skills">
+          {item.tags
+            .split(/[,，、]/)
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .map((t, i) => (
+              <span key={i}>{t}</span>
+            ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -104,7 +142,7 @@ export function Favorites({ page, d, go, open }) {
   );
   const matches = items
     .filter((x) =>
-      [x.title, x.subtitle, x.summary, x.tags, x.highlight]
+      [x.title, x.subtitle, x.summary, x.tags, x.highlight, x.tracks, x.release]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -113,23 +151,7 @@ export function Favorites({ page, d, go, open }) {
   const show = (p: Favorite) => open({ mode: "favoriteDetail", p });
   return (
     <div className="favorites">
-      {all ? (
-        <section className="favBanner">
-          <div>
-            <h2>
-              我的收藏室 <Sparkles />
-            </h2>
-            <p>留给喜欢的人、反复听的歌，还有它们背后的故事。</p>
-          </div>
-          <div className="turntable" aria-hidden="true">
-            <i className="vinyl" />
-            <div>
-              <Music2 />
-            </div>
-            <Sparkles />
-          </div>
-        </section>
-      ) : (
+      {!all && (
         <button className="link" onClick={() => go(favoritePage.all)}>
           返回兴趣收藏
         </button>
@@ -190,7 +212,7 @@ export function Favorites({ page, d, go, open }) {
             </div>
             {rows.length ? (
               <div className="favGrid">
-                {(all ? rows.slice(0, 5) : rows).map((x) => (
+                {(all ? rows.slice(0, album ? 4 : 5) : rows).map((x) => (
                   <button key={x.id} onClick={() => show(x)}>
                     <Art item={x} />
                     <strong>{x.title}</strong>

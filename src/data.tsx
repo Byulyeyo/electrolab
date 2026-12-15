@@ -260,6 +260,8 @@ export function Data({ d, save, clear }: any) {
                         delete a.projects;
                         delete a.works;
                         delete a.favorites;
+                        delete a.noMotion;
+                        delete a.stockDark;
                         Object.assign(a, preview.a);
                         S(null);
                       })
