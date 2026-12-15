@@ -215,7 +215,7 @@ function App({ initial }) {
     const request = ++navigation.current;
     const update = () => {
       if (request !== navigation.current) return;
-      if (i !== landing && !Object.values(favoritePage).includes(i))
+      if (!Object.values(favoritePage).includes(i))
         selectTrack({ key: "", request: 0 });
       G(i === -1 ? 1 : i);
       F(i === -1 ? { status: "库存不足" } : f);
@@ -609,7 +609,7 @@ function App({ initial }) {
             </section>
           )}
         </article>
-        {(hobby || page === landing) && (
+        {hobby && (
           <Player
             request={selection.request}
             queue={queue}
@@ -617,8 +617,6 @@ function App({ initial }) {
             play={play}
             albums={d.favorites || []}
             open={M}
-            go={go}
-            home={page === landing}
           />
         )}
       </main>

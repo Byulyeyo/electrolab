@@ -25,16 +25,7 @@ export function playlist(items: Favorite[]) {
 function time(n: number) {
   return Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
 }
-export function Player({
-  request,
-  queue,
-  current,
-  play,
-  albums,
-  open,
-  go,
-  home,
-}) {
+export function Player({ request, queue, current, play, albums, open }) {
   const volume = useRef(1),
     lastRequest = useRef(0);
   const ref = useRef<HTMLAudioElement>(null);
@@ -70,21 +61,15 @@ export function Player({
     if (index >= 0 && request !== lastRequest.current) start();
     lastRequest.current = request;
   }, [track?.key, track?.url, current, request]);
-  if (!album && !home) return null;
+  if (!album) return null;
+  const showAlbum = () => open({ mode: "favoriteDetail", p: album });
   return (
     <div className="player">
-      <button
-        className="bare now"
-        onClick={() =>
-          home || !album ? go(12) : open({ mode: "favoriteDetail", p: album })
-        }
-      >
+      <button className="bare now" onClick={showAlbum}>
         {album?.photo ? <img src={album.photo} alt="" /> : <Music2 />}
         <div>
-          <strong>{track?.title || album?.title || "兴趣收藏"}</strong>
-          <small>
-            {error || album?.subtitle || (!album ? "去爱好实验室看看" : "")}
-          </small>
+          <strong>{track?.title || album.title}</strong>
+          <small>{error || album.subtitle}</small>
         </div>
       </button>
       {track ? (
@@ -162,13 +147,8 @@ export function Player({
           </div>
         </>
       ) : (
-        <button
-          className="link"
-          onClick={() =>
-            home ? go(12) : open({ mode: "favoriteDetail", p: album })
-          }
-        >
-          {home ? "爱好实验室" : "查看专辑"}
+        <button className="link" onClick={showAlbum}>
+          查看专辑
           <ArrowRight />
         </button>
       )}

@@ -170,13 +170,6 @@ button:focus-visible {
   font-size: 1rem;
   color: var(--muted);
 }
-.studio[data-page="11"] .player {
-  position: static;
-  max-width: calc(1620px - 6%);
-  margin: 0 3%;
-  border-top: 1px solid var(--line);
-  padding: 16px 0;
-}
 @media (max-width: 760px) {
   .studio .personal {
     grid-template-columns: minmax(0, 1fr);
@@ -424,9 +417,6 @@ button:focus-visible {
 }
 .bench .search input::placeholder {
   color: var(--muted);
-}
-.studio[data-page="11"] .player .now {
-  min-width: 0;
 }
 .studio .welcome .identity {
   flex-wrap: wrap;
