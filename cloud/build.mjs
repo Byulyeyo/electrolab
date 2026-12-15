@@ -65,7 +65,9 @@ const code = readFileSync("cloud/api.mjs", "utf8").replace(
   "async function inventory",
 );
 // Optional private data stays in the worker, outside all public client assets.
-const batchPath = "private-favorites.json";
+const batchPath = existsSync("private-portfolio.json")
+  ? "private-portfolio.json"
+  : "private-favorites.json";
 const batch = existsSync(batchPath)
   ? JSON.parse(readFileSync(batchPath, "utf8"))
   : null;

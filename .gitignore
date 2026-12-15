@@ -14,3 +14,5 @@ ElectroLab*.json
 .openai/
 .initial-sha256
 /private-favorites.json
+/private-portfolio.json
+*.epro2

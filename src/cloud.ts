@@ -1,6 +1,6 @@
 import { get, set } from "idb-keyval";
 import { seed, uid, type DB } from "./model";
-import { mergeFavorites } from "./lab";
+import { mergeFavorites, mergePortfolio } from "./lab";
 const url = "/api/inventory";
 const original = "electrolab:1";
 const linked = "electrolab:cloud:migrated";
@@ -61,6 +61,7 @@ export async function loadCloud() {
     get(linked),
   ]);
   let current = adopt(remote);
+  let changes: DB | undefined;
   if (remote.pendingFavorites?.length || remote.pendingRemoval) {
     const existing = current.favorites ?? [];
     const target = remote.pendingRemoval;
@@ -77,18 +78,25 @@ export async function loadCloud() {
       retained.length !== existing.length ||
       favorites.length !== retained.length
     ) {
-      const next = { ...current, favorites };
-      try {
-        await writeCloud(current, next);
-        current = next;
-      } catch (error) {
-        // A second device may already have imported this batch.
-        if (error.status === 409) current = adopt(await request({}));
-        else
-          alert(
-            "收藏同步未完成，原有资料仍可查看。请刷新重试。" + error.message,
-          );
-      }
+      changes = { ...current, favorites };
+    }
+  }
+  if (remote.pendingPortfolio) {
+    const merged = mergePortfolio(changes ?? current, remote.pendingPortfolio);
+    if (
+      merged.works.length !== (current.works?.length ?? 0) ||
+      merged.projects.length !== (current.projects?.length ?? 0)
+    )
+      changes = merged as DB;
+  }
+  if (changes) {
+    try {
+      await writeCloud(current, changes);
+      current = changes;
+    } catch (error) {
+      if (error.status === 409) current = adopt(await request({}));
+      else
+        alert("资料同步未完成，原有资料仍可查看。请刷新重试。" + error.message);
     }
   }
   if (

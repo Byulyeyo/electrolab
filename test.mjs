@@ -1,6 +1,8 @@
 import test from "node:test";
 import {
   mergeFavorites,
+  mergePortfolio,
+  emptyWork,
   trackRows,
   putEntry,
   removeEntry,
@@ -223,4 +225,32 @@ test("收藏合并保护已编辑资料并区分同名专辑", () => {
   );
   assert.equal(result[0].description, "保留");
   assert.throws(() => mergeFavorites([], [{ ...original, description: 1 }]));
+});
+test("归档作品关联同名项目，重复合并不覆盖已编辑内容", () => {
+  const project = {
+    id: "new",
+    title: "测试项目",
+    status: "进行中",
+    role: "",
+    start: "",
+    end: "",
+    notes: [],
+    results: "",
+    summary: "",
+    tags: "",
+    link: "",
+    featured: false,
+  };
+  const old = { ...project, id: "original", summary: "已有介绍" };
+  const work = { ...emptyWork(), title: "测试板", projectId: project.id };
+  const batch = { project, works: [work] };
+  const result = mergePortfolio({ projects: [old] }, batch);
+  assert.deepEqual(result.projects, [old]);
+  assert.equal(result.works[0].projectId, old.id);
+  assert.deepEqual(mergePortfolio(result, batch), result);
+  assert.throws(() =>
+    validateLab({
+      works: [{ ...work, projectId: "", attachment: { name: "bad.exe" } }],
+    }),
+  );
 });

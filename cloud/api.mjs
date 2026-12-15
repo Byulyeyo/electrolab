@@ -67,6 +67,8 @@ export async function inventory(req, db, initialDigest = "", batch = null) {
         head.owner && batch?.revision === revision
           ? batch.favorites
           : undefined,
+      pendingPortfolio:
+        head.owner && batch?.revision === revision ? batch.portfolio : undefined,
       pendingRemoval:
         head.owner && batch?.revision === revision ? batch.remove : undefined,
       data: JSON.parse(results.map((x) => x.payload).join("")),

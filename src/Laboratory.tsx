@@ -1,6 +1,7 @@
 import { labName } from "./brand";
 import { useState } from "react";
 import {
+  Download,
   FolderKanban,
   UserRound,
   Layers3,
@@ -15,7 +16,7 @@ import {
   NotebookPen,
 } from "lucide-react";
 import { blank, today, uid, sum } from "./model";
-import { removeEntry, stages, normName } from "./lab";
+import { type BoardFile, removeEntry, stages, normName } from "./lab";
 import { Logs } from "./home";
 import "./lab.css";
 
@@ -83,7 +84,11 @@ function Showcase({ items, go, d }) {
       {items.map((p) => (
         <button className="tile" key={p.id} onClick={() => view(go, p)}>
           {p.photo ? (
-            <img src={p.photo} alt={p.title} />
+            <img
+              className={p.attachment ? "boardCover" : undefined}
+              src={p.photo}
+              alt={p.title}
+            />
           ) : (
             <div className={"tileTop " + (p.notes ? "projectTop" : "")}>
               <i>{p.notes ? <FolderKanban /> : <Cpu />}</i>
@@ -179,6 +184,25 @@ function Bio({ d, open, go }) {
     </>
   );
 }
+async function downloadBoard(file: BoardFile) {
+  try {
+    const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (hex !== file.sha256) throw Error();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([bytes], { type: "application/octet-stream" }),
+    );
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch {
+    alert("工程文件校验失败，请检查备份或重新同步。");
+  }
+}
 function RecordPage({ p, d, open, go, save, detail }) {
   const project = !!p.notes,
     mode = project ? "project" : "work",
@@ -194,7 +218,7 @@ function RecordPage({ p, d, open, go, save, detail }) {
       !confirm(
         project
           ? "删除项目及其日志？关联作品会保留，原有采购和库存记录不删除。"
-          : "确定删除这件作品及其图片？",
+          : "确定删除这件作品及其图片、附件？",
       )
     )
       return;
@@ -248,6 +272,14 @@ function RecordPage({ p, d, open, go, save, detail }) {
                 <p>{p[k]}</p>
               </div>
             ),
+        )}
+        {!project && p.attachment && (
+          <button
+            className="primary"
+            onClick={() => downloadBoard(p.attachment)}
+          >
+            <Download /> 下载工程 · .epro2
+          </button>
         )}
         {link(p.link, project ? "项目链接" : "查看工程资料")}
       </section>

@@ -23,7 +23,9 @@ export type Project = Entry & {
   results: string;
   notes: { id: string; date: string; text: string }[];
 };
+export type BoardFile = { name: string; data: string; sha256: string };
 export type Work = Entry & {
+  attachment?: BoardFile;
   projectId: string;
   kind: string;
   version: string;
@@ -123,6 +125,20 @@ export function validateLab(db: Lab) {
   }
   for (const w of works) {
     checkFields(w, "projectId kind version date design tests photo source");
+    if (w.attachment !== undefined) {
+      const a = w.attachment;
+      if (
+        !a ||
+        typeof a.name !== "string" ||
+        !/^[^\\/:*?"<>|\x00-\x1f]+\.epro2$/i.test(a.name) ||
+        typeof a.data !== "string" ||
+        !/^UEsD[A-Za-z0-9+/]+=*$/.test(a.data) ||
+        a.data.length % 4 !== 0 ||
+        typeof a.sha256 !== "string" ||
+        !/^[a-f0-9]{64}$/.test(a.sha256)
+      )
+        throw Error("工程附件格式无效");
+    }
     if (w.projectId && !projects.some((p) => p.id === w.projectId))
       throw Error("关联项目不存在");
   }
@@ -224,5 +240,34 @@ export function mergeFavorites(
     )
       result.push(item);
   }
+  return result;
+}
+
+export function mergePortfolio(
+  db: Lab,
+  batch: { project: Project; works: Work[] },
+) {
+  const { project, works } = batch;
+  validateLab({ projects: [project], works });
+  const projects = [...(db.projects ?? [])];
+  const parent = projects.find(
+    (p) => p.id === project.id || normName(p.title) === normName(project.title),
+  );
+  if (!parent) projects.unshift(project);
+  const projectId = parent?.id ?? project.id;
+  const items = [...(db.works ?? [])];
+  for (const item of works) {
+    if (
+      items.some(
+        (w) =>
+          w.id === item.id ||
+          (item.attachment && item.attachment.sha256 === w.attachment?.sha256),
+      )
+    )
+      continue;
+    items.push({ ...item, projectId });
+  }
+  const result = { ...db, projects, works: items };
+  validateLab(result);
   return result;
 }

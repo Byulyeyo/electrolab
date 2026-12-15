@@ -315,3 +315,7 @@
     max-width: 44%;
   }
 }
+.tile img.boardCover {
+  object-fit: contain;
+  background: #ebf1fa;
+}
