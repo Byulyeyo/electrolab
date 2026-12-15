@@ -1,17 +1,4 @@
 /* Personal studio */
-.app {
-  transition:
-    background-color 0.38s,
-    color 0.25s;
-}
-.app aside,
-.app header {
-  transition:
-    background-color 0.34s,
-    border-color 0.34s,
-    box-shadow 0.34s,
-    border-radius 0.34s;
-}
 nav button:hover {
   background: var(--head);
 }
@@ -385,12 +372,7 @@ button:focus-visible {
 }
 @keyframes openPage {
   from {
-    opacity: 0.12;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    opacity: 0;
   }
 }
 @keyframes enterDialog {
@@ -400,9 +382,20 @@ button:focus-visible {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .app:not(.still) article,
-  .app:not(.still) .toolPages:not([hidden]) {
-    animation: openPage 0.31s ease-out;
+  /* Blend both snapshots on the same curve so luminance stays steady. */
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 340ms;
+    animation-timing-function: cubic-bezier(0.32, 0, 0.18, 1);
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  @supports not selector(:active-view-transition) {
+    .app:not(.still) article {
+      animation: openPage 260ms ease-out;
+    }
   }
   .app:not(.still) .dialog {
     animation: enterDialog 0.23s ease-out;
@@ -452,17 +445,6 @@ button:focus-visible {
     display: flex;
     flex-direction: column;
     justify-content: center;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .glass:not(.still):before {
-    animation: veilIn 0.48s ease-out;
-  }
-  @keyframes veilIn {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
   }
 }
 .app:has(.player audio) .toast {

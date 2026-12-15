@@ -1,4 +1,5 @@
 import { labName, siteName } from "./brand";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
@@ -209,21 +210,38 @@ function App({ initial }) {
   const summary = grouped(d.parts),
     low = summary.filter((p) => sum(p) <= p.min),
     demo = [...d.parts, ...d.orders, ...d.logs].some((x) => x.demo);
-  function go(i, f = {}) {
-    if (i !== landing && !Object.values(favoritePage).includes(i))
-      selectTrack({ key: "", request: 0 });
-    G(i === -1 ? 1 : i);
-    F(i === -1 ? { status: "库存不足" } : f);
-    Q("");
-    M(null);
-    H(false);
-    window.scrollTo(0, 0);
+  const navigation = useRef(0);
+  function go(i, f = {}, animate = true) {
+    const request = ++navigation.current;
+    const update = () => {
+      if (request !== navigation.current) return;
+      if (i !== landing && !Object.values(favoritePage).includes(i))
+        selectTrack({ key: "", request: 0 });
+      G(i === -1 ? 1 : i);
+      F(i === -1 ? { status: "库存不足" } : f);
+      Q("");
+      M(null);
+      H(false);
+      window.scrollTo(0, 0);
+    };
+    // Keep typing and keyboard focus synchronous, even during a pending snapshot.
+    if (
+      !animate ||
+      d.noMotion ||
+      page === i ||
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      update();
+      return;
+    }
+    document.startViewTransition(() => flushSync(update));
   }
   useEffect(() => {
     function press(e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        go(1);
+        go(1, {}, false);
         requestAnimationFrame(() => search.current?.focus());
       }
       if (e.key === "Escape") {
@@ -367,7 +385,7 @@ function App({ initial }) {
                   placeholder="搜索元件型号、名称、参数…"
                   value={q}
                   onChange={(e) => {
-                    if (page !== 1) go(1);
+                    if (page !== 1) go(1, {}, false);
                     Q(e.target.value);
                   }}
                   onKeyDown={(e) => {
