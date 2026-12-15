@@ -438,16 +438,15 @@ function App({ initial }) {
               </button>
             </>
           )}
-          {(page === landing || orbit.active) && (
+          {orbit.active && (
             <button
               className="orbitToggle"
-              title={orbit.active ? "退出星轨模式" : "开启星轨模式"}
-              aria-label={orbit.active ? "退出星轨模式" : "开启星轨模式"}
-              aria-pressed={orbit.active}
+              title="退出星轨模式"
+              aria-label="退出星轨模式"
               onClick={(e) => orbit.toggle(e.currentTarget)}
             >
               <Orbit />
-              <span>{orbit.active ? "退出星轨" : "星轨模式"}</span>
+              <span>退出星轨</span>
             </button>
           )}
           {!orbit.active && (

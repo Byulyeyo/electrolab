@@ -127,6 +127,9 @@ html[data-eclipse="out"]::view-transition-old(root) {
   filter: drop-shadow(0 0 6px #86f8ff);
 }
 .orbit .identity h2 {
+  /* Extend the gradient paint box below descenders without moving the bio. */
+  padding-bottom: 0.22em;
+  margin-bottom: calc(5px - 0.22em);
   background: linear-gradient(
     110deg,
     #fff 15%,
