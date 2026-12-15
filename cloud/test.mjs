@@ -66,6 +66,11 @@ test("精简读取、身份隔离、写回与完整备份", async () => {
   const w = compact.works[0];
   assert.match(w.photo, /^\/api\/inventory\?asset=/);
   assert.equal((await call(w.photo, "other")).status, 403);
+  for (const viewer of ["", "other"]) {
+    for (const resource of [w.attachment.data, path, path + "?view=compact"]) {
+      assert.equal((await call(resource, viewer)).status, 403);
+    }
+  }
   assert.equal(await (await call(w.photo)).text(), "abc");
   assert.equal(
     (await (await call(w.attachment.data)).arrayBuffer()).byteLength,

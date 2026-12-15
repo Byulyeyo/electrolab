@@ -1,6 +1,7 @@
 import { siteName } from "./brand";
 import { useState } from "react";
-import { validateLab } from "./lab";
+import { Download, ExternalLink } from "lucide-react";
+import { type BoardFile, type Work, isCloudFile, validateLab } from "./lab";
 import {
   blank,
   check,
@@ -50,6 +51,66 @@ const names = {
   bins: "位置明细",
   demo: "演示",
 };
+async function downloadBoard(file: BoardFile) {
+  try {
+    const bytes = isCloudFile(file.data)
+      ? new Uint8Array(
+          await (
+            await fetch(file.data, {
+              redirect: "error",
+              signal: AbortSignal.timeout(120000),
+            })
+          ).arrayBuffer(),
+        )
+      : Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (hex !== file.sha256) throw Error();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([bytes], { type: "application/octet-stream" }),
+    );
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch {
+    alert("工程文件校验失败，请检查备份或重新同步。");
+  }
+}
+function ProjectFiles({ works }: { works: Work[] }) {
+  const files = works.filter((w) => w.attachment || w.link || w.source);
+  if (!files.length) return null;
+  return (
+    <section className="pad">
+      <h3>工程文件</h3>
+      {files.map((w) => (
+        <div key={w.id} style={{ marginTop: 18, overflowWrap: "anywhere" }}>
+          <strong>{[w.title, w.version].filter(Boolean).join(" · ")}</strong>
+          <p style={{ whiteSpace: "pre-line" }}>
+            {w.source || w.attachment?.name}
+          </p>
+          <div className="actions">
+            {w.attachment && (
+              <button
+                onClick={() => downloadBoard(w.attachment)}
+                aria-label={"下载工程 · " + w.title}
+              >
+                <Download /> 下载工程 · .epro2
+              </button>
+            )}
+            {w.link && (
+              <a href={w.link} target="_blank" rel="noreferrer">
+                <ExternalLink /> 查看工程资料
+              </a>
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
 export function Data({ d, save, clear }: any) {
   const [preview, S] = useState<any>(null);
   async function output(xlsx) {
@@ -203,6 +264,7 @@ export function Data({ d, save, clear }: any) {
   }
   return (
     <>
+      {!isDemo && <ProjectFiles works={d.works ?? []} />}
       <section className="pad">
         <h3>库存清单</h3>
         <p>
@@ -224,7 +286,16 @@ export function Data({ d, save, clear }: any) {
           onClick={() =>
             isCloud
               ? exportSnapshot(d, siteName)
-              : download(JSON.stringify(d), "json")
+              : download(
+                  JSON.stringify(
+                    d,
+                    isDemo
+                      ? (key, value) =>
+                          key === "attachment" ? undefined : value
+                      : undefined,
+                  ),
+                  "json",
+                )
           }
         >
           下载 JSON 备份

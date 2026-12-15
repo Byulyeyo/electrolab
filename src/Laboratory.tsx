@@ -1,7 +1,6 @@
 import { labName } from "./brand";
 import { useState } from "react";
 import {
-  Download,
   FolderKanban,
   UserRound,
   Layers3,
@@ -16,13 +15,7 @@ import {
   NotebookPen,
 } from "lucide-react";
 import { blank, today, uid, sum } from "./model";
-import {
-  type BoardFile,
-  isCloudFile,
-  removeEntry,
-  stages,
-  normName,
-} from "./lab";
+import { removeEntry, stages, normName } from "./lab";
 import { Logs } from "./home";
 import "./lab.css";
 
@@ -190,34 +183,6 @@ function Bio({ d, open, go }) {
     </>
   );
 }
-async function downloadBoard(file: BoardFile) {
-  try {
-    const bytes = isCloudFile(file.data)
-      ? new Uint8Array(
-          await (
-            await fetch(file.data, {
-              redirect: "error",
-              signal: AbortSignal.timeout(120000),
-            })
-          ).arrayBuffer(),
-        )
-      : Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const hex = Array.from(new Uint8Array(hash), (b) =>
-      b.toString(16).padStart(2, "0"),
-    ).join("");
-    if (hex !== file.sha256) throw Error();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([bytes], { type: "application/octet-stream" }),
-    );
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  } catch {
-    alert("工程文件校验失败，请检查备份或重新同步。");
-  }
-}
 function RecordPage({ p, d, open, go, save, detail }) {
   const project = !!p.notes,
     mode = project ? "project" : "work",
@@ -278,7 +243,6 @@ function RecordPage({ p, d, open, go, save, detail }) {
           ["results", "成果与复盘"],
           ["design", "设计要点"],
           ["tests", "调试与验证"],
-          ["source", "工程资料"],
         ].map(
           ([k, label]) =>
             p[k] && (
@@ -288,15 +252,7 @@ function RecordPage({ p, d, open, go, save, detail }) {
               </div>
             ),
         )}
-        {!project && p.attachment && (
-          <button
-            className="primary"
-            onClick={() => downloadBoard(p.attachment)}
-          >
-            <Download /> 下载工程 · .epro2
-          </button>
-        )}
-        {link(p.link, project ? "项目链接" : "查看工程资料")}
+        {project && link(p.link, "项目链接")}
       </section>
       {project && (
         <>
@@ -418,7 +374,6 @@ export function Laboratory(props) {
         x.version,
         x.results,
         x.design,
-        x.source,
         x.tests,
         ...(x.notes || []).map((n) => n.text),
       ]
