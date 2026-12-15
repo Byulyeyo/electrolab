@@ -111,14 +111,15 @@
   flex-wrap: wrap;
 }
 .glass .title h1 {
-  font-size: clamp(1.75rem, 3vw, 2.8rem);
+  font-size: clamp(1.6rem, 2.3vw, 2.1rem);
   letter-spacing: -0.04em;
 }
 .glass .title span {
   display: none;
 }
 .glass article {
-  padding-top: 15px;
+  padding-top: 10px;
+  max-width: 1330px;
 }
 .glass:has(.player) article {
   padding-bottom: 150px;
@@ -129,7 +130,7 @@
   border-radius: 0;
   background: none;
   overflow: visible;
-  margin-top: 32px;
+  margin-top: 20px;
 }
 .favShelf h3 {
   font-size: clamp(1.14rem, 1.6vw, 1.48rem);
@@ -140,7 +141,13 @@
   font-size: 0.9rem;
 }
 .favorites .labrow {
-  gap: 12px;
+  gap: 10px;
+  margin: 12px 0;
+}
+.favorites > .labrow input {
+  flex: 1 1 120px;
+  min-width: 0;
+  max-width: 310px;
 }
 .favorites input {
   width: min(100%, 310px);
@@ -155,11 +162,22 @@
 }
 .favGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 28px);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(10px, 1.25vw, 18px);
 }
-.star .favGrid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+@media (min-width: 1281px) {
+  .star .favGrid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1280px) {
+  .previewGrid button:nth-child(n + 7) {
+    display: none !important;
+  }
+}
+.favGrid .favArt.star {
+  max-width: 140px;
+  margin-inline: auto;
 }
 .glass .favShelf .favGrid button {
   display: block;
@@ -185,7 +203,7 @@
 }
 .favGrid strong {
   font-size: 1.08rem;
-  margin: 12px 0 3px;
+  margin: 8px 0 2px;
 }
 .favArt {
   position: relative;
@@ -272,7 +290,7 @@
 .collectionDetail .dialog {
   border: 0;
   box-shadow: none;
-  width: min(1240px, 100%);
+  width: min(1060px, 100%);
   overflow: visible;
   max-height: none;
   background: none;
@@ -293,7 +311,7 @@ body:has(.collectionDetail) {
 .favDetail {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 40px 6%;
+  gap: 24px 5%;
   align-items: center;
   overflow-wrap: anywhere;
 }
@@ -302,7 +320,7 @@ body:has(.collectionDetail) {
   border-radius: 12px;
 }
 .favDetail .favArt.star {
-  width: 74%;
+  width: 65%;
   margin: auto;
 }
 .vinyl {
@@ -449,13 +467,28 @@ body:has(.collectionDetail) {
     background: color-mix(in srgb, var(--panel) 88%, transparent);
   }
 }
+@media (min-width: 561px) and (max-width: 860px) {
+  .favGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .previewGrid button:nth-child(n + 5) {
+    display: none !important;
+  }
+}
 @media (max-width: 760px) {
   .glass .labName {
     font-size: 0.85rem;
   }
-  .favGrid,
-  .star .favGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .favGrid strong {
+    font-size: 1rem;
+  }
+  .favGrid strong,
+  .favGrid small {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
   }
   .favShelf {
     margin-top: 20px;
@@ -477,11 +510,11 @@ body:has(.collectionDetail) {
     gap: 18px;
   }
   .favDetail .favArt {
-    width: min(92%, 350px);
+    width: min(77%, 290px);
     margin: auto;
   }
   .favDetail .favArt.star {
-    width: 60%;
+    width: min(50%, 190px);
   }
   .player,
   .seek,
@@ -559,4 +592,9 @@ body:has(.collectionDetail) {
 }
 .glass button:active {
   transform: scale(0.97);
+}
+@media (max-width: 560px) {
+  .favGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

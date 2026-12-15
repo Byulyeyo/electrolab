@@ -226,8 +226,15 @@ export function Favorites({ page, d, go, open }) {
               </div>
             </div>
             {rows.length ? (
-              <div className="favGrid">
-                {(all ? rows.slice(0, album ? 4 : 5) : rows).map((x) => (
+              <div
+                className={
+                  all && !query.trim() ? "favGrid previewGrid" : "favGrid"
+                }
+              >
+                {(all && !query.trim()
+                  ? rows.slice(0, album ? 6 : 8)
+                  : rows
+                ).map((x) => (
                   <button key={x.id} onClick={() => show(x)}>
                     <Art item={x} />
                     <strong>{x.title}</strong>

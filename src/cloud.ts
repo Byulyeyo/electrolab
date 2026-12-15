@@ -61,12 +61,22 @@ export async function loadCloud() {
     get(linked),
   ]);
   let current = adopt(remote);
-  if (remote.pendingFavorites?.length) {
-    const favorites = mergeFavorites(
-      current.favorites,
-      remote.pendingFavorites,
-    );
-    if (favorites.length > (current.favorites?.length ?? 0)) {
+  if (remote.pendingFavorites?.length || remote.pendingRemoval) {
+    const existing = current.favorites ?? [];
+    const target = remote.pendingRemoval;
+    const retained = target
+      ? existing.filter(
+          (item) =>
+            item.id !== target.id ||
+            item.kind !== target.kind ||
+            item.title !== target.title,
+        )
+      : existing;
+    const favorites = mergeFavorites(retained, remote.pendingFavorites ?? []);
+    if (
+      retained.length !== existing.length ||
+      favorites.length !== retained.length
+    ) {
       const next = { ...current, favorites };
       try {
         await writeCloud(current, next);
