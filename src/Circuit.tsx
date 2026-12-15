@@ -177,9 +177,11 @@ export function Circuit({
             : "点亮芯片，单击解构，双击进入 PCB 创世模式"
         }
         title={
-          orbit.active
-            ? "单击退出 · 双击切换模式 · 长按空白处产生引力场"
-            : "单击解构芯片 · 双击 PCB 创世 · 键盘 Shift + Enter 进入 PCB"
+          orbit.pcb
+            ? "单击退出 · 双击进入星轨"
+            : orbit.active
+              ? "单击退出 · 双击进入 PCB · 长按空白处拖动黑洞"
+              : "单击解构芯片 · 双击 PCB 创世 · 键盘 Shift + Enter 进入 PCB"
         }
         aria-pressed={orbit.active}
         onClick={(e) => {

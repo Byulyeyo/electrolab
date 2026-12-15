@@ -89,13 +89,15 @@ export function OrbitSky({
     let focus: HTMLElement = null;
     const trail: (Point & { time: number })[] = [];
     const ripples: (Point & { time: number })[] = [];
-    const field = gravity(
-      lens.current,
-      (x, y) => {
-        ripples.push({ x, y, time: clock });
-      },
-      () => quiet,
-    );
+    const field = pcb
+      ? null
+      : gravity(
+          lens.current,
+          (x, y) => {
+            ripples.push({ x, y, time: clock });
+          },
+          () => quiet,
+        );
     const stars = Array.from({ length: 960 }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -195,14 +197,13 @@ export function OrbitSky({
         );
       } else if (ribbon.current.hasAttribute("d"))
         ribbon.current.removeAttribute("d");
-      field.paint(t, dt);
+      field?.paint(t, dt);
       if (pcb) board(ctx, app, cx, cy, w, h, t, quiet, focus);
       const near: Point[] = [];
       while (ripples.length && t - ripples[0].time > 2) ripples.shift();
       for (
         let i = 0;
-        i <
-        Math.min(stars.length, pcb && !field.force ? 65 : (w * h) / 1350 + 100);
+        i < Math.min(stars.length, pcb ? 65 : (w * h) / 1350 + 100);
         i++
       ) {
         const a = stars[i],
@@ -228,7 +229,7 @@ export function OrbitSky({
           x += (u / r) * force * 42;
           y += (v / r) * force * 42;
         }
-        if (field.force) [x, y] = field.bend(x, y, t);
+        if (field?.force) [x, y] = field.bend(x, y, t);
         else if (!quiet && z > 0.26) {
           const u = pointer.x - x,
             v = pointer.y - y,
@@ -290,7 +291,7 @@ export function OrbitSky({
                   Math.sin(u * 13 - t * 0.39 + f * 0.34) * 0.15 +
                   (f - 0.5) * (0.83 + 0.44 * Math.cos(u * 7 + t * 0.53))) +
               lift * (1 - f * 0.8);
-            if (field.force) {
+            if (field?.force) {
               const [a, b] = field.bend(x, y, t);
               ctx.lineTo(a, b);
             } else ctx.lineTo(x, y);
@@ -359,7 +360,7 @@ export function OrbitSky({
     function resize() {
       cancelAnimationFrame(frame);
       quiet = still || media.matches;
-      field.reset();
+      field?.reset();
       if (quiet) {
         clear();
         trail.length = 0;
@@ -420,24 +421,26 @@ export function OrbitSky({
       if (ripples.length > 4) ripples.shift();
     }
     function scroll() {
-      field.reset();
+      field?.reset();
       clear();
       if (quiet) resize();
     }
     function visibility() {
-      field.reset();
+      field?.reset();
       if (document.hidden) cancelAnimationFrame(frame);
       else resize();
     }
     resize();
     const stop = new AbortController(),
       opts = { signal: stop.signal, passive: true };
-    window.addEventListener("pointerdown", field.down, opts);
-    window.addEventListener("pointermove", field.move, opts);
-    window.addEventListener("pointerup", field.end, opts);
-    window.addEventListener("pointercancel", field.end, opts);
-    window.addEventListener("blur", field.reset, opts);
-    document.addEventListener("pointerleave", field.reset, opts);
+    if (field) {
+      window.addEventListener("pointerdown", field.down, opts);
+      window.addEventListener("pointermove", field.move, opts);
+      window.addEventListener("pointerup", field.end, opts);
+      window.addEventListener("pointercancel", field.end, opts);
+      window.addEventListener("blur", field.reset, opts);
+      document.addEventListener("pointerleave", field.reset, opts);
+    }
     window.addEventListener("pointermove", move, opts);
     window.addEventListener("pointerdown", down, opts);
     window.addEventListener("resize", resize, opts);
@@ -447,21 +450,23 @@ export function OrbitSky({
     media.addEventListener("change", resize, opts);
     return () => {
       stop.abort();
-      field.reset();
+      field?.reset();
       clear();
       cancelAnimationFrame(frame);
     };
   }, [area, still, pcb]);
   return (
     <>
-      <canvas
-        hidden
-        ref={lens}
-        width="800"
-        height="800"
-        className="gravityLens"
-        aria-hidden="true"
-      />
+      {!pcb && (
+        <canvas
+          hidden
+          ref={lens}
+          width="800"
+          height="800"
+          className="gravityLens"
+          aria-hidden="true"
+        />
+      )}
       <canvas ref={ref} className="orbitSky" aria-hidden="true" />
       <svg className="comet" aria-hidden="true">
         <path ref={ribbon} />

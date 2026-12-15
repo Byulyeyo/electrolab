@@ -1,3 +1,4 @@
+import { drawDisk } from "./accretion";
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
 export function board(
@@ -117,6 +118,31 @@ export function gravity(
     x = 0,
     y = 0,
     force = 0;
+  // Position is integrated independently from the pointer. The outer gas
+  // remembers the previous velocity so a reversal bends the disk in stages.
+  let tx = 0,
+    ty = 0,
+    vx = 0,
+    vy = 0,
+    lagX = 0,
+    lagY = 0;
+  function advance(dt: number) {
+    let remaining = dt / 1000;
+    while (remaining > 0) {
+      const step = Math.min(remaining, 1 / 120);
+      const dx = tx - x,
+        dy = ty - y;
+      const spring = held ? 36 / Math.max(1, Math.hypot(dx, dy) / 340) : 0;
+      vx += (dx * spring - 9.4 * vx) * step;
+      vy += (dy * spring - 9.4 * vy) * step;
+      x += vx * step;
+      y += vy * step;
+      const blend = 1 - Math.exp(-step / 0.21);
+      lagX += (vx - lagX) * blend;
+      lagY += (vy - lagY) * blend;
+      remaining -= step;
+    }
+  }
   function end(e?: PointerEvent) {
     if (e && e.pointerId !== id) return;
     window.clearTimeout(timer);
@@ -126,7 +152,11 @@ export function gravity(
   }
   function reset() {
     end();
+    clearImage();
+  }
+  function clearImage() {
     force = 0;
+    vx = vy = lagX = lagY = 0;
     canvas.hidden = true;
     for (const { node } of pulled) node.style.removeProperty("translate");
     pulled = [];
@@ -150,9 +180,13 @@ export function gravity(
       return;
     end();
     id = e.pointerId;
-    x = e.clientX;
-    y = e.clientY;
+    tx = e.clientX;
+    ty = e.clientY;
     timer = window.setTimeout(() => {
+      if (!force) {
+        x = tx;
+        y = ty;
+      }
       if (!pulled.length)
         pulled = Array.from(
           canvas.parentElement.querySelectorAll<HTMLElement>(
@@ -170,18 +204,19 @@ export function gravity(
   }
   function move(e: PointerEvent) {
     if (e.pointerId !== id) return;
-    if (!held && Math.hypot(x - e.clientX, y - e.clientY) > 9) {
+    if (!held && Math.hypot(tx - e.clientX, ty - e.clientY) > 9) {
       end();
       return;
     }
-    x = e.clientX;
-    y = e.clientY;
+    tx = e.clientX;
+    ty = e.clientY;
   }
   function paint(t: number, dt: number) {
     if (!held && !force) return;
+    advance(dt);
     force += (Number(held) - force) * (1 - Math.exp(-dt / (held ? 240 : 138)));
     if (!held && force < 0.012) {
-      reset();
+      clearImage();
       return;
     }
     for (const { node, cx, cy } of pulled) {
@@ -193,57 +228,7 @@ export function gravity(
     }
     canvas.style.left = x + "px";
     canvas.style.top = y + "px";
-    const r = force * 68;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, 800, 800);
-    g.translate(400, 400);
-    g.rotate(-0.22);
-    g.scale(r, r);
-    const haze = g.createRadialGradient(0, 0, 0.8, 0, 0, 5.8);
-    haze.addColorStop(0, "#03010b");
-    haze.addColorStop(0.25, "#090314ed");
-    haze.addColorStop(0.65, "#140f37a0");
-    haze.addColorStop(1, "#11113100");
-    g.fillStyle = haze;
-    g.fillRect(-6, -6, 12, 12);
-    g.globalCompositeOperation = "lighter";
-    // Lensed far side arches over the horizon. Near side crosses in front.
-    for (let j = 0; j < 2; j++) {
-      for (let i = 0; i < 140; i++) {
-        const k = i / 140,
-          a = 1.23 + k * k * 3.6,
-          phase = (t * 3.2) / a ** 1.5 + i * 2.4;
-        const b = j ? 0.17 * a : 1.13 + 0.52 * k;
-        g.beginPath();
-        g.ellipse(0, 0, a, b, 0, j ? 0 : Math.PI, j ? Math.PI : tau);
-        g.strokeStyle = i % 3 ? "#ff973a" : "#ffffe2";
-        g.globalAlpha = 0.19 * (1 - k);
-        g.lineWidth = 0.045;
-        g.stroke();
-        g.beginPath();
-        g.ellipse(0, 0, a, b, 0, phase, phase + 0.15 + (i % 7) * 0.085);
-        g.globalAlpha = 0.54 * (1 - k);
-        g.lineWidth = 0.013;
-        g.stroke();
-      }
-      if (!j) {
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = "source-over";
-        g.beginPath();
-        g.arc(0, 0, 1.04, 0, tau);
-        g.fillStyle = "#010107";
-        g.fill();
-        g.shadowColor = "#ff9036";
-        g.shadowBlur = 22;
-        g.strokeStyle = "#fff5c6";
-        g.lineWidth = 0.038;
-        g.stroke();
-        g.shadowBlur = 0;
-        g.globalCompositeOperation = "lighter";
-      }
-    }
-    g.globalCompositeOperation = "source-over";
-    g.globalAlpha = 1;
+    drawDisk(g, t, force, vx, vy, lagX, lagY);
   }
   function bend(px: number, py: number, t: number) {
     const a = px - x,
@@ -252,7 +237,10 @@ export function gravity(
     const pull = force * Math.max(0, 1 - d / 520) ** 2;
     const theta = Math.atan2(b, a) + pull * (3 + Math.sin(t * 2));
     const z = d * (1 - 0.84 * pull);
-    return [x + Math.cos(theta) * z, y + Math.sin(theta) * z];
+    return [
+      x + Math.cos(theta) * z - lagX * pull * 0.085,
+      y + Math.sin(theta) * z - lagY * pull * 0.085,
+    ];
   }
   return {
     down,
