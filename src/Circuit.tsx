@@ -5,10 +5,12 @@ import "./circuit.css";
 
 export function Circuit({
   logo,
+  orbit,
   dark,
   still,
 }: {
   logo?: string;
+  orbit: ReturnType<typeof import("./Orbit").useOrbit>;
   dark: boolean;
   still: boolean;
 }) {
@@ -90,19 +92,20 @@ export function Circuit({
       );
     }
     const reset = () => tilt(0, 0);
+    const scene: HTMLElement = orbit.active ? box.closest(".app") : box;
     if (!quiet) {
-      box.addEventListener("pointermove", move);
-      box.addEventListener("pointerleave", reset);
-      box.addEventListener("pointercancel", reset);
+      scene.addEventListener("pointermove", move);
+      scene.addEventListener("pointerleave", reset);
+      scene.addEventListener("pointercancel", reset);
     }
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      box.removeEventListener("pointermove", move);
-      box.removeEventListener("pointerleave", reset);
-      box.removeEventListener("pointercancel", reset);
+      scene.removeEventListener("pointermove", move);
+      scene.removeEventListener("pointerleave", reset);
+      scene.removeEventListener("pointercancel", reset);
     };
-  }, [dark, quiet]);
+  }, [dark, quiet, orbit.active]);
   return (
     <div
       ref={container}
@@ -139,9 +142,13 @@ export function Circuit({
       <button
         type="button"
         className="chipSwitch"
-        aria-label="点亮芯片"
-        title="点亮芯片"
-        onClick={() => trigger((n) => n + 1)}
+        aria-label={orbit.active ? "关闭芯片星轨" : "点亮芯片"}
+        title={orbit.active ? "退出星轨模式" : "点亮芯片，开启星轨模式"}
+        aria-pressed={orbit.active}
+        onClick={(e) => {
+          trigger((n) => n + 1);
+          orbit.toggle(e.currentTarget);
+        }}
       />
     </div>
   );

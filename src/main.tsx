@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
+  Orbit,
   House,
   Heart,
   Star,
@@ -53,6 +54,7 @@ import { Favorites, FavoriteDetail, favoritePage } from "./Favorites";
 import { LabForm } from "./LabForm";
 import { Player, playlist } from "./Player";
 import "./themes.css";
+import { OrbitSky, useOrbit } from "./Orbit";
 const siteLogo = document.querySelector<HTMLLinkElement>(
   'link[rel="icon"][href^="data:image/png;base64,"]',
 )?.href;
@@ -156,7 +158,8 @@ function App({ initial }) {
   const inventory = page === 0 || stockPages.includes(page);
   const hobby = Object.values(favoritePage).includes(page);
   const area = inventory ? "bench" : hobby ? "glass" : "studio";
-  const dark = inventory ? (d.stockDark ?? true) : d.dark;
+  const orbit = useOrbit(!!d.noMotion, !!modal || menu);
+  const dark = orbit.active || (inventory ? (d.stockDark ?? true) : d.dark);
   const [selection, selectTrack] = useState({ key: "", request: 0 });
   const current = selection.key;
   const play = (key: string) =>
@@ -329,11 +332,13 @@ function App({ initial }) {
         "app " +
         area +
         " " +
+        (orbit.active ? "orbit " : "") +
         (dark ? "dark " : "") +
         (d.noMotion ? "still " : "") +
         (menu ? "show" : "")
       }
     >
+      {orbit.active && <OrbitSky area={area} still={!!d.noMotion} />}
       {menu && <div className="veil" onClick={() => H(false)} />}
       <aside>
         <button className="brand" onClick={() => go(landing)}>
@@ -423,15 +428,33 @@ function App({ initial }) {
                 {siteLogo && <img className="siteLogo" src={siteLogo} alt="" />}
                 {hobby ? "爱好实验室 / 兴趣收藏" : labName}
               </strong>
-              <button className="enterStock" onClick={() => go(0)}>
+              <button
+                className="enterStock"
+                aria-label="元器件库存"
+                onClick={() => go(0)}
+              >
                 <Cpu />
                 元器件库存
               </button>
             </>
           )}
-          <button title="切换主题" className="bare" onClick={theme}>
-            {dark ? <Sun /> : <Moon />}
-          </button>
+          {(page === landing || orbit.active) && (
+            <button
+              className="orbitToggle"
+              title={orbit.active ? "退出星轨模式" : "开启星轨模式"}
+              aria-label={orbit.active ? "退出星轨模式" : "开启星轨模式"}
+              aria-pressed={orbit.active}
+              onClick={(e) => orbit.toggle(e.currentTarget)}
+            >
+              <Orbit />
+              <span>{orbit.active ? "退出星轨" : "星轨模式"}</span>
+            </button>
+          )}
+          {!orbit.active && (
+            <button title="切换主题" className="bare" onClick={theme}>
+              {dark ? <Sun /> : <Moon />}
+            </button>
+          )}
           <button className="avatar" title="个人介绍" onClick={() => go(9)}>
             <Avatar d={d} />
           </button>
@@ -543,7 +566,7 @@ function App({ initial }) {
             </section>
           )}
           {page === landing ? (
-            <PersonalHome {...common} logo={siteLogo} />
+            <PersonalHome {...common} logo={siteLogo} orbit={orbit} />
           ) : Object.values(favoritePage).includes(page) ? (
             <Favorites {...common} page={page} key={page} />
           ) : page >= 8 ? (

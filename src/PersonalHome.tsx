@@ -108,10 +108,12 @@ function Preview({
 export function PersonalHome({
   d,
   logo,
+  orbit,
   go,
   open,
 }: {
   logo?: string;
+  orbit: ReturnType<typeof import("./Orbit").useOrbit>;
   d: DB;
   go: Function;
   open: Function;
@@ -120,7 +122,12 @@ export function PersonalHome({
   return (
     <div className="personal">
       <section className="welcome">
-        <Circuit logo={logo} dark={!!d.dark} still={!!d.noMotion} />
+        <Circuit
+          logo={logo}
+          orbit={orbit}
+          dark={orbit.active || !!d.dark}
+          still={!!d.noMotion}
+        />
         <div className="identity">
           {b?.photo && (
             <div className="portrait">

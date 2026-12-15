@@ -1,0 +1,308 @@
+/* The portal reveals the live page from the activation point, leaving both
+   the normal theme preference and the cloud snapshot untouched. */
+html[data-eclipse]::view-transition-old(root),
+html[data-eclipse]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-eclipse="in"]::view-transition-new(root),
+html[data-eclipse="out"]::view-transition-old(root) {
+  z-index: 2;
+  animation: revealSky 1.03s cubic-bezier(0.63, 0.01, 0.21, 1) both;
+}
+html[data-eclipse="out"]::view-transition-old(root) {
+  animation-direction: reverse;
+  animation-duration: 0.65s;
+}
+@keyframes revealSky {
+  0% {
+    clip-path: circle(0px at var(--origin));
+    filter: brightness(2);
+  }
+  100% {
+    clip-path: circle(var(--radius) at var(--origin));
+    filter: brightness(1);
+  }
+}
+.orbitToggle {
+  border-radius: 99px;
+  white-space: nowrap;
+  gap: 7px;
+  background: transparent;
+  color: var(--blue);
+  padding: 8px 12px;
+}
+.orbitToggle svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+.app.orbit {
+  isolation: isolate;
+  --bg: #040817;
+  --panel: #0d192e;
+  --head: #112242;
+  --tint: #162f54;
+  --fg: #edf7ff;
+  --muted: #afc6e0;
+  --blue: #79e5ff;
+  --line: #9edcff33;
+  --glint: #6cdfff;
+  background:
+    radial-gradient(ellipse at 92% 20%, #1724505e, transparent 52%),
+    linear-gradient(132deg, #030716, #080e26 54%, #100e25);
+  background-attachment: fixed;
+}
+.app.orbit.bench {
+  --glint: #57ffcb;
+  --blue: var(--glint);
+  --head: #102f35;
+  --tint: #11343c;
+  --panel: #0d1e29;
+  background: linear-gradient(125deg, #021319, #081522);
+}
+.app.orbit.glass {
+  --glint: #ffcf90;
+  --blue: var(--glint);
+  --panel: #291e2c;
+  --tint: #482945;
+  --head: #34243a;
+  --pane: #38263b99;
+  background: linear-gradient(125deg, #150e23, #211427);
+  --fg: #fff8e8;
+  --muted: #e9cfc4;
+}
+.app.orbit.glass:before {
+  display: none;
+}
+.orbitSky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.orbit header,
+.orbit aside {
+  background: linear-gradient(120deg, #080f23d9, #0a112b80);
+  backdrop-filter: blur(16px);
+  border-color: var(--line);
+}
+.orbit header {
+  position: sticky;
+  top: 0;
+}
+.orbit .orbitToggle {
+  color: var(--glint);
+  border-color: var(--glint);
+  box-shadow: 0 0 16px #40ceff1c inset;
+}
+.orbit .labName,
+.orbit .brand {
+  text-shadow: 0 0 22px #6fcaff8f;
+}
+.orbit nav button.active,
+.orbit .toolRow.active {
+  background: linear-gradient(105deg, #55cfff31, #6560fd24);
+  box-shadow: inset 2px 0 var(--glint);
+  color: var(--glint);
+}
+.orbit nav button {
+  color: var(--muted);
+}
+.orbit .personal .welcome {
+  border: 0;
+  overflow: visible;
+}
+.orbit .welcome .circuit {
+  mask-image: none;
+}
+.orbit .circuit > svg {
+  opacity: 0.36;
+}
+.orbit .circuit .package {
+  filter: drop-shadow(0 0 4px #65eeffb8) drop-shadow(0 8px 22px #1c70ffc9);
+}
+.orbit .circuit .chipMark {
+  filter: drop-shadow(0 0 6px #86f8ff);
+}
+.orbit .identity h2 {
+  background: linear-gradient(
+    110deg,
+    #fff 15%,
+    #a6f8ff 42%,
+    #9fafff 77%,
+    #e9cdff
+  );
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 42px #388bff33;
+}
+.orbit .welcome .primary {
+  background: linear-gradient(112deg, #92f4ff, #9aaaff);
+  color: #06152f;
+  box-shadow: 0 0 22px #5fdfff3d;
+  border: none;
+  font-weight: 650;
+}
+.orbit .skills span {
+  background: #15264f9c;
+  border: 1px solid #61caef40;
+  color: #aeecff;
+}
+.orbit .welcome :is(p, .identity, .actions, .skills) {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+}
+.orbit .personal .previewArea {
+  background: linear-gradient(133deg, #101e3bac, #070d2166);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow:
+    0 20px 55px #0003,
+    inset 0 1px #d2eaff17;
+  padding: 0 20px 12px;
+  backdrop-filter: blur(9px);
+}
+.orbit .personal {
+  column-gap: 18px;
+}
+.orbit .personal .previewHead h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.orbit .personal .previewHead h3 svg {
+  display: block;
+  color: var(--glint);
+}
+.orbit .personal .worksArea .previewHead svg {
+  color: #c0acff;
+}
+.orbit .recentEntry,
+.orbit .firstEntry,
+.orbit .labbox {
+  background: transparent;
+}
+.orbit .labbox {
+  background: #09132ade;
+}
+.orbit .recentEntry img {
+  border: 1px solid #a2e7ff59;
+}
+.orbit .historyArea .recentEntry i {
+  box-shadow:
+    0 0 5px #fff,
+    0 0 18px #00eaff;
+}
+.orbit .recentEntry,
+.orbit .tile,
+.orbit .favGrid button,
+.orbit .skills span {
+  transition:
+    transform 0.24s ease-out,
+    box-shadow 0.25s;
+}
+.orbit :is(.recentEntry, .tile, .favGrid button, .skills span).lit {
+  transform: perspective(800px) rotateX(var(--rx)) rotateY(var(--ry))
+    translateY(-4px);
+  box-shadow:
+    0 10px 24px #04051e55,
+    0 0 18px #69deff24;
+}
+.orbit :is(.recentEntry, .tile, .favGrid button, nav button, .skills span).lit {
+  background-image: radial-gradient(
+    170px circle at var(--lx) var(--ly),
+    #64ddff30,
+    transparent
+  );
+  border-radius: 12px;
+}
+.orbit .lit img {
+  filter: brightness(1.12) saturate(1.18);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app.orbit:not(.still) .personal .previewArea {
+    animation: arrive 0.95s 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .app.orbit:not(.still) .personal .historyArea {
+    animation-delay: 0.57s;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.45;
+      transform: perspective(850px) translateY(32px) rotateX(9deg);
+    }
+  }
+}
+@media (max-width: 960px) {
+  .orbitToggle span {
+    display: none;
+  }
+  .orbitToggle {
+    padding: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .orbit .personal .previewArea {
+    padding: 0 12px 10px;
+    margin-bottom: 14px;
+  }
+  .orbit .welcome .circuit {
+    z-index: 2;
+  }
+  .orbit .personal .welcome .identity {
+    width: 100%;
+  }
+  .orbit .personal .previewHead h3 {
+    font-size: 1.05rem;
+  }
+}
+@media (max-width: 450px) {
+  .app:has(.orbitToggle) header {
+    gap: 7px;
+  }
+  .orbitToggle {
+    padding: 5px;
+  }
+  .app:has(.orbitToggle) .enterStock {
+    font-size: 0;
+    padding: 7px;
+    gap: 0;
+  }
+}
+.orbit .comet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+  fill: var(--glint);
+  opacity: 0.82;
+}
+.orbit .comet path {
+  filter: drop-shadow(0 0 4px var(--glint));
+}
+.orbit:not([data-page="11"]) .orbitSky {
+  opacity: 0.72;
+}
+.orbit .personal .previewArea:has(.lit) {
+  border-color: color-mix(in srgb, var(--glint) 60%, transparent);
+  box-shadow:
+    inset 0 1px 18px #649aff1e,
+    0 0 20px #528dff25;
+}
+.orbit .previewHead small {
+  background: var(--tint);
+  color: var(--glint);
+}
+@media (max-width: 760px) {
+  .orbit .welcome .actions .link {
+    background: #0e1936cc;
+    border-radius: 7px;
+    padding: 6px;
+  }
+}
