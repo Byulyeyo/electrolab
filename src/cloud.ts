@@ -1,5 +1,6 @@
 import { get, set } from "idb-keyval";
 import { seed, uid, type DB } from "./model";
+import { mergeFavorites } from "./lab";
 const url = "/api/inventory";
 const original = "electrolab:1";
 const linked = "electrolab:cloud:migrated";
@@ -59,7 +60,27 @@ export async function loadCloud() {
     get<DB>(original),
     get(linked),
   ]);
-  const current = adopt(remote);
+  let current = adopt(remote);
+  if (remote.pendingFavorites?.length) {
+    const favorites = mergeFavorites(
+      current.favorites,
+      remote.pendingFavorites,
+    );
+    if (favorites.length > (current.favorites?.length ?? 0)) {
+      const next = { ...current, favorites };
+      try {
+        await writeCloud(current, next);
+        current = next;
+      } catch (error) {
+        // A second device may already have imported this batch.
+        if (error.status === 409) current = adopt(await request({}));
+        else
+          alert(
+            "收藏同步未完成，原有资料仍可查看。请刷新重试。" + error.message,
+          );
+      }
+    }
+  }
   if (
     done ||
     !local ||

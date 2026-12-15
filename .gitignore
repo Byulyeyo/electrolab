@@ -13,3 +13,4 @@ ElectroLab*.json
 .env*
 .openai/
 .initial-sha256
+/private-favorites.json

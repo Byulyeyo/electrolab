@@ -1,5 +1,6 @@
 import test from "node:test";
 import {
+  mergeFavorites,
   trackRows,
   putEntry,
   removeEntry,
@@ -193,4 +194,33 @@ test("专辑曲目可选，允许纯文字与 HTTP 音频，拒绝不安全链�
   assert.equal(rows[1].duration, "03:00");
   assert.throws(() => trackRows("歌名 || javascript:alert(1)"));
   assert.throws(() => trackRows(" | 00:00 | https://example.org"));
+});
+test("收藏合并保护已编辑资料并区分同名专辑", () => {
+  const original = {
+    id: "a",
+    title: "Album",
+    subtitle: "Group",
+    kind: "album",
+    description: "保留",
+    summary: "",
+    link: "",
+    photo: "",
+    highlight: "",
+    tags: "",
+    featured: false,
+  };
+  const result = mergeFavorites(
+    [original],
+    [
+      { ...original, description: "忽略" },
+      { ...original, id: "b", title: " album " },
+      { ...original, id: "c", subtitle: "Another group" },
+    ],
+  );
+  assert.deepEqual(
+    result.map((x) => x.id),
+    ["a", "c"],
+  );
+  assert.equal(result[0].description, "保留");
+  assert.throws(() => mergeFavorites([], [{ ...original, description: 1 }]));
 });

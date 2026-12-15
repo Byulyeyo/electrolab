@@ -209,8 +209,9 @@ export function LabForm({ m, d, save, close }) {
               </small>
             </>
           )}
+          {field("description", album ? "专辑简介" : "艺人简介", "area")}
           {field("highlight", album ? "最喜欢的曲目" : "最喜欢的作品")}
-          {field("summary", "喜欢的理由", "area")}
+          {field("summary", album ? "收藏感想" : "喜欢的理由", "area")}
           {field("tags", "标签（逗号分隔）")}
           {field("link", album ? "收听链接" : "相关链接", "url")}
           <label className="feature">

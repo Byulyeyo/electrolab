@@ -35,6 +35,7 @@ export type Work = Entry & {
 };
 export type Favorite = Entry & {
   kind: "star" | "album";
+  description?: string;
   tracks?: string;
   release?: string;
   subtitle: string;
@@ -110,6 +111,8 @@ export function validateLab(db: Lab) {
   }
   for (const f of db.favorites ?? []) {
     checkFields(f, "kind subtitle highlight photo");
+    if (f.description !== undefined && typeof f.description !== "string")
+      throw Error("收藏简介格式无效");
     if (f.release !== undefined && typeof f.release !== "string")
       throw Error("发行信息无效");
     if (f.tracks !== undefined) {
@@ -199,4 +202,27 @@ export function readWorks(text: string, db: Lab, projectId: string) {
   }
   validateLab({ ...db, works });
   return works;
+}
+
+// Only append new records. An edited item with the same ID always wins.
+export function mergeFavorites(
+  existing: Favorite[] = [],
+  incoming: Favorite[],
+) {
+  validateLab({ favorites: incoming });
+  const result = [...existing];
+  for (const item of incoming) {
+    if (
+      !result.some(
+        (prev) =>
+          prev.id === item.id ||
+          (prev.kind === item.kind &&
+            normName(prev.title) === normName(item.title) &&
+            (item.kind === "star" ||
+              normName(prev.subtitle) === normName(item.subtitle))),
+      )
+    )
+      result.push(item);
+  }
+  return result;
 }

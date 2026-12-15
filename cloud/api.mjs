@@ -29,7 +29,7 @@ function valid(d) {
     )
   );
 }
-export async function inventory(req, db, initialDigest = "") {
+export async function inventory(req, db, initialDigest = "", batch = null) {
   const { pathname, origin } = new URL(req.url);
   const bootstrap =
     pathname === "/api/initial" && req.method === "POST" && !!initialDigest;
@@ -62,6 +62,11 @@ export async function inventory(req, db, initialDigest = "") {
       revision,
       provisional: !!head.provisional,
       updated: head.updated,
+      // Pin the batch to one owner revision. Later deletions and restores stay final.
+      pendingFavorites:
+        head.owner && batch?.revision === revision
+          ? batch.favorites
+          : undefined,
       data: JSON.parse(results.map((x) => x.payload).join("")),
     });
   }

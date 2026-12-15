@@ -64,18 +64,25 @@ const code = readFileSync("cloud/api.mjs", "utf8").replace(
   "export async function inventory",
   "async function inventory",
 );
+// Optional private data stays in the worker, outside all public client assets.
+const batchPath = "private-favorites.json";
+const batch = existsSync(batchPath)
+  ? JSON.parse(readFileSync(batchPath, "utf8"))
+  : null;
 const worker =
   code +
   "\nconst assets=" +
   JSON.stringify(assets) +
   ";\nconst initialDigest=" +
   JSON.stringify(digest) +
+  ";\nconst batch=" +
+  JSON.stringify(batch) +
   ";\n" +
   `
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname
  if(path.startsWith('/api/')){
-  try{return await inventory(req,env.DB,initialDigest)}
+  try{return await inventory(req,env.DB,initialDigest,batch)}
   catch{return reply({error:'云端暂不可用，请稍后重试'},503)}
  }
  const file=assets[path==='/'?'/index.html':path]

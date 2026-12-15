@@ -115,6 +115,12 @@ export function FavoriteDetail({
         </div>
       )}
       <div className="thoughts">
+        {item.description && (
+          <>
+            <h3>{album ? "专辑简介" : "艺人简介"}</h3>
+            <p>{item.description}</p>
+          </>
+        )}
         {item.summary && (
           <>
             <h3>{album ? "收藏感想" : "喜欢的理由"}</h3>
@@ -142,7 +148,16 @@ export function Favorites({ page, d, go, open }) {
   );
   const matches = items
     .filter((x) =>
-      [x.title, x.subtitle, x.summary, x.tags, x.highlight, x.tracks, x.release]
+      [
+        x.title,
+        x.subtitle,
+        x.description,
+        x.summary,
+        x.tags,
+        x.highlight,
+        x.tracks,
+        x.release,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
