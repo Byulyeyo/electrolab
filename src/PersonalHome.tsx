@@ -13,31 +13,8 @@ import { Avatar } from "./Laboratory";
 import type { DB } from "./model";
 import type { Project, Work } from "./lab";
 import "./personal.css";
+import { Circuit } from "./Circuit";
 
-function Circuit({ logo }) {
-  return (
-    <div className="circuit" aria-hidden="true">
-      <svg viewBox="0 0 500 340" fill="none">
-        <g stroke="currentColor" strokeWidth=".7" opacity=".5">
-          <path d="M4 193L258 5M38 243L329 26M114 315L486 57M0 117L355 337M105 1L493 230M226 4L489 158" />
-          {[
-            [54, 156],
-            [373, 136],
-            [186, 67],
-            [452, 206],
-            [127, 196],
-            [286, 294],
-          ].map(([x, y]) => (
-            <circle key={x} cx={x} cy={y} r="3" fill="var(--panel)" />
-          ))}
-        </g>
-      </svg>
-      <div className="ceramic">
-        {logo ? <img src={logo} alt="" /> : <Cpu />}
-      </div>
-    </div>
-  );
-}
 function Preview({
   items,
   go,
@@ -143,7 +120,7 @@ export function PersonalHome({
   return (
     <div className="personal">
       <section className="welcome">
-        <Circuit logo={logo} />
+        <Circuit logo={logo} dark={!!d.dark} still={!!d.noMotion} />
         <div className="identity">
           {b?.photo && (
             <div className="portrait">

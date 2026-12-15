@@ -1,0 +1,176 @@
+// Orthographic projection of a ceramic package with four banks of bent leads.
+// Coordinates are in the artwork's 500 × 340 view box, with Z pointing up.
+type Point = [number, number];
+const pins = Array.from({ length: 12 }, (_, i) => (i - 5.5) * 16);
+function edge(side: number, distance: number, along: number): Point {
+  switch (side) {
+    case 0:
+      return [distance, along];
+    case 1:
+      return [-along, distance];
+    case 2:
+      return [-distance, -along];
+    default:
+      return [along, -distance];
+  }
+}
+function camera(x: number, y: number) {
+  const angle = 0.68 + x * 0.135,
+    pitch = 0.79 - y * 0.104;
+  const c = Math.cos(angle),
+    s = Math.sin(angle),
+    v = Math.sin(pitch),
+    h = Math.cos(pitch);
+  function project(a: number, b: number, z: number): Point {
+    return [250 + a * c - b * s, 181 + (a * s + b * c) * v - z * h];
+  }
+  return { project, c, s, v, h };
+}
+export const traces = [0, 1, 2, 3].flatMap((side) =>
+  [1, 4, 7, 10].map((pin, i) => {
+    const { project } = camera(0, 0);
+    const along = pins[pin];
+    const start = project(...edge(side, 112, along), 0);
+    const turn = project(
+      ...edge(side, 155 + (side % 2 ? 3 - i : i) * 12, along),
+      0,
+    );
+    const direction = side === 0 || side === 3 ? 1 : -1;
+    const end: Point = [turn[0] + direction * (i % 2 ? 30 : 94), turn[1]];
+    return { path: "M" + start + " L" + turn + " L" + end, end };
+  }),
+);
+
+export function drawChip(
+  ctx: CanvasRenderingContext2D,
+  mark: HTMLElement,
+  dark: boolean,
+  x: number,
+  y: number,
+) {
+  const { project, c, s, v, h } = camera(x, y);
+  const scale = ctx.canvas.width / 500;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, 500, 340);
+  const gradient = (a: Point, b: Point, colors: string[]) => {
+    const g = ctx.createLinearGradient(...a, ...b);
+    colors.forEach((color, i) =>
+      g.addColorStop(i / (colors.length - 1), color),
+    );
+    return g;
+  };
+  function polygon(points: Point[], paint: string | CanvasGradient) {
+    ctx.beginPath();
+    for (const p of points) ctx.lineTo(...p);
+    ctx.closePath();
+    ctx.fillStyle = paint;
+    ctx.fill();
+  }
+  // The cross section turns down at the shoulder and flattens onto the PCB.
+  const profile: Point[] = [
+    [102, 15],
+    [114, 15],
+    [118, 14],
+    [121, 11],
+    [124, 6],
+    [127, 4],
+    [138, 4],
+  ];
+  for (const side of [2, 3, 0, 1]) {
+    for (const along of pins) {
+      const at = (i: number, w: number, dz = 0) =>
+        project(...edge(side, profile[i][0], along + w), profile[i][1] + dz);
+      const left = profile.map((_, i) => at(i, -5)),
+        right = profile.map((_, i) => at(i, 5));
+      const rim = side === 0 || side === 3 ? 5 : -5;
+      polygon(
+        [
+          ...profile.map((_, i) => at(i, rim)),
+          ...profile.map((_, i) => at(i, rim, -3.8)).reverse(),
+        ],
+        "#69707c",
+      );
+      polygon([left[6], right[6], at(6, 5, -3.8), at(6, -5, -3.8)], "#9099a6");
+      const shimmer =
+        0.5 + 0.5 * Math.cos(along * 0.041 + side * 2 + x * 3.8 + y * 2.2);
+      const mid = 125 + Math.round(94 * shimmer);
+      const silver = "rgb(" + mid + "," + (mid + 5) + "," + (mid + 11) + ")";
+      const paint = gradient(left[0], left[6], [
+        "#565d69",
+        silver,
+        "#fafcff",
+        "#969da8",
+        "#535d6c",
+        silver,
+        "#ffffff",
+        "#b1bac7",
+      ]);
+      polygon([...left, ...right.reverse()], paint);
+      ctx.beginPath();
+      for (const p of left) ctx.lineTo(...p);
+      ctx.strokeStyle = "#ffffffba";
+      ctx.lineWidth = 0.75;
+      ctx.stroke();
+    }
+  }
+  ctx.save();
+  ctx.transform(c, s * v, -s, c * v, 250, 181);
+  const face = (z: number, r: number, paint: string | CanvasGradient) => {
+    ctx.beginPath();
+    ctx.roundRect(-r - (z * h * s) / v, -r - (z * h * c) / v, 2 * r, 2 * r, 14);
+    ctx.fillStyle = paint;
+    ctx.fill();
+  };
+  const wall = gradient(
+    [-120, 100],
+    [95, -100],
+    dark
+      ? ["#161c25", "#293241", "#080d14", "#303847", "#131721"]
+      : ["#ccd0da", "#9fa5b1", "#e7e9ef", "#9da2af", "#bcc2cc"],
+  );
+  for (let z = 4; z < 28; z++)
+    face(
+      z,
+      109 - Math.abs(16 - z) * 0.18,
+      z === 15 ? (dark ? "#090d15" : "#959baa") : wall,
+    );
+  face(28, 106, dark ? "#556273" : "#fefeff");
+  face(
+    29,
+    104,
+    gradient(
+      [-128 + x * 32, -136],
+      [100, 120 + y * 30],
+      dark
+        ? ["#0b1019", "#303845", "#171c28", "#0b0e16"]
+        : ["#d5d9e2", "#fcfdff", "#e7eaf1", "#c5cbd6"],
+    ),
+  );
+  const sx = (-29 * h * s) / v,
+    sy = (-29 * h * c) / v;
+  const gleam = ctx.createRadialGradient(
+    sx - 48 + x * 70,
+    sy - 54 + y * 70,
+    0,
+    sx - 48 + x * 70,
+    sy - 54 + y * 70,
+    168,
+  );
+  gleam.addColorStop(0, dark ? "#9bb9ff22" : "#ffffffa8");
+  gleam.addColorStop(1, "#ffffff00");
+  face(29, 103, gleam);
+  ctx.beginPath();
+  ctx.arc(sx - 83, sy - 83, 5, 0, Math.PI * 2);
+  ctx.fillStyle = gradient(
+    [sx - 83, sy - 88],
+    [sx - 83, sy - 78],
+    dark ? ["#020509", "#485267"] : ["#9fa7b6", "#fff"],
+  );
+  ctx.fill();
+  ctx.restore();
+  mark.style.transform =
+    "translate(-50%,-50%) matrix(" +
+    [c, s * v, -s, c * v, 0, 0].join(",") +
+    ")";
+  mark.style.top = (181 - 29 * h) / 3.4 + "%";
+}
