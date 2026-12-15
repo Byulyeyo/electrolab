@@ -16,7 +16,13 @@ import {
   NotebookPen,
 } from "lucide-react";
 import { blank, today, uid, sum } from "./model";
-import { type BoardFile, removeEntry, stages, normName } from "./lab";
+import {
+  type BoardFile,
+  isCloudFile,
+  removeEntry,
+  stages,
+  normName,
+} from "./lab";
 import { Logs } from "./home";
 import "./lab.css";
 
@@ -186,7 +192,16 @@ function Bio({ d, open, go }) {
 }
 async function downloadBoard(file: BoardFile) {
   try {
-    const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+    const bytes = isCloudFile(file.data)
+      ? new Uint8Array(
+          await (
+            await fetch(file.data, {
+              redirect: "error",
+              signal: AbortSignal.timeout(120000),
+            })
+          ).arrayBuffer(),
+        )
+      : Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
     const hash = await crypto.subtle.digest("SHA-256", bytes);
     const hex = Array.from(new Uint8Array(hash), (b) =>
       b.toString(16).padStart(2, "0"),

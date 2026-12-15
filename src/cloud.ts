@@ -10,12 +10,13 @@ export let provisional = false;
 export let updated = 0;
 export let migrated = false;
 export const version = (d: DB) => revisions.get(d) ?? 0;
-async function request(init: RequestInit) {
-  const r = await fetch(url, {
+async function request(init: RequestInit, full = false) {
+  const reading = !init.method && !full;
+  const r = await fetch(reading ? url + "?view=compact" : url, {
     ...init,
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(reading ? 45000 : 120000),
   });
   if (r.status === 304) return null;
   if (!r.headers.get("content-type")?.includes("application/json"))
@@ -137,7 +138,18 @@ export async function pollCloud(current: DB) {
 export function acceptCloud(current: DB, result: any) {
   return result && result.revision > version(current) ? adopt(result) : current;
 }
-export function exportSnapshot(d: DB, name: string) {
+export async function exportSnapshot(d: DB, name: string) {
+  if (version(d)) {
+    try {
+      const result = await request({}, true);
+      if (result.revision !== version(d))
+        throw Error("版本已变化，请同步后重试");
+      d = result.data;
+    } catch (e) {
+      alert("未能下载完整备份，请重试。" + e.message);
+      return;
+    }
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(d)], { type: "application/json" }),

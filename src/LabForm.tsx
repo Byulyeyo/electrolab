@@ -177,7 +177,7 @@ export function LabForm({ m, d, save, close }) {
             ...p,
             title: p.title.trim(),
           });
-        validateLab(a);
+        validateLab(a, true);
       };
       fn(structuredClone(d));
       save(fn);

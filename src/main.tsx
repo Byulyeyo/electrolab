@@ -679,16 +679,32 @@ function App({ initial }) {
     </div>
   );
 }
-load()
-  .then((initial) =>
-    createRoot(document.getElementById("root")).render(
-      <App initial={initial} />,
-    ),
-  )
-  .catch(
-    (e) =>
-      (document.getElementById("root").textContent =
-        (isCloud
-          ? "云端加载未完成。本机原库存已保留，请检查网络和登录状态后刷新。"
-          : "无法打开本地数据库，请检查浏览器存储权限并刷新。") + e.message),
-  );
+const root = createRoot(document.getElementById("root"));
+async function start() {
+  if (isCloud)
+    root.render(
+      <div style={{ padding: "12vh 8vw" }} role="status">
+        正在同步云端资料…
+      </div>,
+    );
+  try {
+    const initial = await load();
+    root.render(<App initial={initial} />);
+  } catch (e) {
+    const timedOut = e.name === "TimeoutError" || e.name === "AbortError";
+    root.render(
+      <div style={{ padding: "12vh 8vw" }} role="alert">
+        <h2>{isCloud ? "云端加载未完成" : "无法打开本地数据库"}</h2>
+        <p>{timedOut ? "连接超时，请稍后重试。" : e.message}</p>
+        <p>本机原有资料已保留。</p>
+        <button
+          style={{ background: "#175afa", color: "white", marginTop: 16 }}
+          onClick={start}
+        >
+          重新加载
+        </button>
+      </div>,
+    );
+  }
+}
+void start();

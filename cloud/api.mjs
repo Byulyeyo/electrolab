@@ -29,6 +29,82 @@ function valid(d) {
     )
   );
 }
+// Full snapshots remain self-contained. Only the transport uses content references.
+const mediaPrefix = "/api/inventory?asset=";
+function mediaFields(data) {
+  const fields = [];
+  for (const item of [
+    data.profile,
+    ...(data.works || []),
+    ...(data.favorites || []),
+  ]) {
+    if (item?.photo) fields.push([item, "photo"]);
+    if (item?.attachment?.data) fields.push([item.attachment, "data"]);
+  }
+  return fields;
+}
+async function snapshot(db, head) {
+  const { results } = await db
+    .prepare(
+      "SELECT payload FROM inventory_parts WHERE revision=? ORDER BY ordinal",
+    )
+    .bind(head.revision)
+    .all();
+  if (results.length !== head.pieces) throw Error("snapshot changed");
+  return JSON.parse(results.map((x) => x.payload).join(""));
+}
+// Never cache a request, response or database handle. Check owner and current revision first.
+let recent;
+async function compact(db, head) {
+  const key = JSON.stringify([
+    head.owner,
+    head.revision,
+    head.updated,
+    head.pieces,
+  ]);
+  if (head.owner && recent?.key === key && recent.until > Date.now())
+    return recent;
+  const data = await snapshot(db, head),
+    media = new Map();
+  for (const [item, field] of mediaFields(data)) {
+    const value = item[field];
+    if (
+      field === "photo" &&
+      !/^data:image\/(png|jpeg|webp);base64,/.test(value)
+    )
+      continue;
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(value),
+    );
+    const ref =
+      mediaPrefix +
+      Array.from(new Uint8Array(digest), (x) =>
+        x.toString(16).padStart(2, "0"),
+      ).join("");
+    media.set(ref, { field, value });
+    item[field] = ref;
+  }
+  const result = { key, data, media, until: Date.now() + 60000 };
+  if (head.owner) recent = result;
+  return result;
+}
+function serveMedia(entry) {
+  if (!entry) return reply({ error: "附件已更新，请刷新" }, 404);
+  const photo = entry.field === "photo";
+  const value = entry.value;
+  const bytes = atob(photo ? value.slice(value.indexOf(",") + 1) : value);
+  const buffer = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) buffer[i] = bytes.charCodeAt(i);
+  return new Response(buffer, {
+    headers: {
+      ...options,
+      "Content-Type": photo
+        ? value.slice(5, value.indexOf(";"))
+        : "application/octet-stream",
+    },
+  });
+}
 export async function inventory(req, db, initialDigest = "", batch = null) {
   const { pathname, origin } = new URL(req.url);
   const bootstrap =
@@ -50,14 +126,15 @@ export async function inventory(req, db, initialDigest = "", batch = null) {
     if (req.headers.get("If-None-Match") === '"' + revision + '"')
       return new Response(null, { status: 304, headers: options });
     if (!head) return reply({ revision: 0, data: null });
-    const { results } = await db
-      .prepare(
-        "SELECT payload FROM inventory_parts WHERE revision=? ORDER BY ordinal",
-      )
-      .bind(revision)
-      .all();
-    if (results.length !== head.pieces)
-      return reply({ error: "库存版本已变化，请重新同步" }, 409);
+    const params = new URL(req.url).searchParams;
+    if (params.has("asset"))
+      return serveMedia(
+        (await compact(db, head)).media.get(mediaPrefix + params.get("asset")),
+      );
+    const data =
+      params.get("view") === "compact"
+        ? (await compact(db, head)).data
+        : await snapshot(db, head);
     return reply({
       revision,
       provisional: !!head.provisional,
@@ -68,14 +145,16 @@ export async function inventory(req, db, initialDigest = "", batch = null) {
           ? batch.favorites
           : undefined,
       pendingPortfolio:
-        head.owner && batch?.revision === revision ? batch.portfolio : undefined,
+        head.owner && batch?.revision === revision
+          ? batch.portfolio
+          : undefined,
       pendingRemoval:
         head.owner && batch?.revision === revision ? batch.remove : undefined,
-      data: JSON.parse(results.map((x) => x.payload).join("")),
+      data,
     });
   }
   if (!bootstrap && req.method !== "PUT") return reply({}, 405);
-  const raw = await req.text();
+  let raw = await req.text();
   if (bootstrap) {
     // Optional one-use import: the private build pins only a digest, never the backup.
     const digest = Array.from(
@@ -103,6 +182,20 @@ export async function inventory(req, db, initialDigest = "", batch = null) {
     if (!valid(d)) throw Error();
   } catch {
     return reply({ error: "库存格式无效" }, 400);
+  }
+  // Resolve references before persisting. Never save a partial or dangling snapshot.
+  const refs = mediaFields(d).filter(([item, field]) =>
+    String(item[field]).startsWith(mediaPrefix),
+  );
+  if (refs.length) {
+    if (!head || bootstrap) return conflict();
+    const { media } = await compact(db, head);
+    for (const [item, field] of refs) {
+      const entry = media.get(item[field]);
+      if (entry?.field !== field) return conflict();
+      item[field] = entry.value;
+    }
+    raw = JSON.stringify(d);
   }
   if (new TextEncoder().encode(raw).length > 12 * 1024 * 1024)
     return reply({ error: "库存超过 12 MB，请先将较大的图片改为链接" }, 413);

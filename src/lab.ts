@@ -74,7 +74,9 @@ export function trackRows(text = "") {
       return { title, duration, url };
     });
 }
-export function validateLab(db: Lab) {
+export const isCloudFile = (value: string) =>
+  /^\/api\/inventory\?asset=[a-f0-9]{64}$/.test(value);
+export function validateLab(db: Lab, allowReferences = false) {
   const projects = db.projects ?? [],
     works = db.works ?? [];
   function checkFields(obj, keys: string) {
@@ -83,6 +85,7 @@ export function validateLab(db: Lab) {
     if ("link" in obj) checkURL(obj.link);
     if (
       obj.photo &&
+      !(allowReferences && isCloudFile(obj.photo)) &&
       !/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(obj.photo)
     )
       throw Error("图片格式无效");
@@ -132,8 +135,9 @@ export function validateLab(db: Lab) {
         typeof a.name !== "string" ||
         !/^[^\\/:*?"<>|\x00-\x1f]+\.epro2$/i.test(a.name) ||
         typeof a.data !== "string" ||
-        !/^UEsD[A-Za-z0-9+/]+=*$/.test(a.data) ||
-        a.data.length % 4 !== 0 ||
+        (!(allowReferences && isCloudFile(a.data)) &&
+          (!/^UEsD[A-Za-z0-9+/]+=*$/.test(a.data) ||
+            a.data.length % 4 !== 0)) ||
         typeof a.sha256 !== "string" ||
         !/^[a-f0-9]{64}$/.test(a.sha256)
       )
@@ -156,7 +160,7 @@ export function putEntry(db, kind: "projects" | "works" | "favorites", record) {
     }
     rows[i] = record;
   }
-  validateLab(db);
+  validateLab(db, true);
 }
 export function removeEntry(db, kind, id) {
   db[kind] = db[kind].filter((x) => x.id !== id);
@@ -216,7 +220,7 @@ export function readWorks(text: string, db: Lab, projectId: string) {
     if (seen.has(key)) throw Error("已有同项目、同名同版本作品：" + w.title);
     seen.add(key);
   }
-  validateLab({ ...db, works });
+  validateLab({ ...db, works }, true);
   return works;
 }
 
@@ -268,6 +272,6 @@ export function mergePortfolio(
     items.push({ ...item, projectId });
   }
   const result = { ...db, projects, works: items };
-  validateLab(result);
+  validateLab(result, true);
   return result;
 }

@@ -14,7 +14,7 @@ import {
 import { fields } from "./forms";
 import { get, update } from "idb-keyval";
 import { seed } from "./model";
-import { loadCloud, writeCloud } from "./cloud";
+import { exportSnapshot, loadCloud, writeCloud } from "./cloud";
 export const isCloud = import.meta.env.MODE === "cloud";
 export const isDemo = import.meta.env.MODE === "demo";
 const key = "electrolab:1";
@@ -220,7 +220,13 @@ export function Data({ d, save, clear }: any) {
             ? "恢复会覆盖所有设备看到的云端数据，请先下载当前备份。"
             : "清理浏览器或更换设备前请先备份。"}
         </p>
-        <button onClick={() => download(JSON.stringify(d), "json")}>
+        <button
+          onClick={() =>
+            isCloud
+              ? exportSnapshot(d, siteName)
+              : download(JSON.stringify(d), "json")
+          }
+        >
           下载 JSON 备份
         </button>
         {isDemo ? (
