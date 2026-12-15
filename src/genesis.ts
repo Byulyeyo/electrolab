@@ -1,3 +1,4 @@
+import { pageLens } from "./lensing";
 import { drawDisk } from "./accretion";
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -111,7 +112,7 @@ export function gravity(
   disabled: () => boolean,
 ) {
   const g = canvas.getContext("2d");
-  let pulled: { node: HTMLElement; cx: number; cy: number }[] = [];
+  const lens = pageLens(canvas);
   let id = -1,
     timer = 0,
     held = false,
@@ -158,8 +159,7 @@ export function gravity(
     force = 0;
     vx = vy = lagX = lagY = 0;
     canvas.hidden = true;
-    for (const { node } of pulled) node.style.removeProperty("translate");
-    pulled = [];
+    lens.clear();
   }
   function down(e: PointerEvent) {
     if (!e.isPrimary) {
@@ -178,6 +178,8 @@ export function gravity(
       )
     )
       return;
+    // A text selection can start on mouse-down before the hold timer fires.
+    if (e.pointerType === "mouse" && e.cancelable) e.preventDefault();
     end();
     id = e.pointerId;
     tx = e.clientX;
@@ -187,17 +189,6 @@ export function gravity(
         x = tx;
         y = ty;
       }
-      if (!pulled.length)
-        pulled = Array.from(
-          canvas.parentElement.querySelectorAll<HTMLElement>(
-            ".recentEntry,.identity h2,.tile,.favGrid button,.circuit .package",
-          ),
-        )
-          .slice(0, 40)
-          .map((node) => {
-            const r = node.getBoundingClientRect();
-            return { node, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
-          });
       held = true;
       canvas.hidden = false;
     }, 460);
@@ -219,13 +210,7 @@ export function gravity(
       clearImage();
       return;
     }
-    for (const { node, cx, cy } of pulled) {
-      const u = x - cx,
-        v = y - cy;
-      const f = force * 0.24 * Math.max(0, 1 - Math.hypot(u, v) / 660) ** 2;
-      node.style.translate =
-        (u - v * 0.35) * f + "px " + (v + u * 0.35) * f + "px";
-    }
+    lens.draw(x, y, force);
     canvas.style.left = x + "px";
     canvas.style.top = y + "px";
     drawDisk(g, t, force, vx, vy, lagX, lagY);
@@ -249,6 +234,9 @@ export function gravity(
     reset,
     paint,
     bend,
+    get dragging() {
+      return held;
+    },
     get force() {
       return force;
     },

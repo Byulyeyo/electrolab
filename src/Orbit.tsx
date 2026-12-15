@@ -381,6 +381,10 @@ export function OrbitSky({
     }
     function move(e: PointerEvent) {
       if (quiet) return;
+      if (field?.dragging) {
+        clear();
+        return;
+      }
       const last = trail[trail.length - 1];
       if (!last || Math.hypot(e.clientX - last.x, e.clientY - last.y) > 3) {
         trail.push({ x: e.clientX, y: e.clientY, time: clock });
@@ -434,7 +438,10 @@ export function OrbitSky({
     const stop = new AbortController(),
       opts = { signal: stop.signal, passive: true };
     if (field) {
-      window.addEventListener("pointerdown", field.down, opts);
+      window.addEventListener("pointerdown", field.down, {
+        signal: stop.signal,
+        passive: false,
+      });
       window.addEventListener("pointermove", field.move, opts);
       window.addEventListener("pointerup", field.end, opts);
       window.addEventListener("pointercancel", field.end, opts);

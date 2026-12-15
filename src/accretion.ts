@@ -30,9 +30,9 @@ export function drawDisk(
     tailY = (lagY * c - lagX * s) / lag;
   g.rotate(angle);
   const shade = g.createRadialGradient(0, 0, 0.95, 0, 0, 6);
-  shade.addColorStop(0, "#050311");
-  shade.addColorStop(0.25, "#100817d0");
-  shade.addColorStop(0.62, "#160d2090");
+  shade.addColorStop(0, "#05031191");
+  shade.addColorStop(0.25, "#10081754");
+  shade.addColorStop(0.62, "#160d202b");
   shade.addColorStop(1, "#140d2300");
   g.fillStyle = shade;
   g.fillRect(-6, -6, 12, 12);
