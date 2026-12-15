@@ -1,3 +1,4 @@
+import { board, gravity } from "./genesis";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import "./orbit.css";
@@ -13,15 +14,17 @@ const colors = {
 };
 
 export function useOrbit(still: boolean, blocked: boolean) {
-  const [active, set] = useState(false);
+  const [mode, set] = useState<"stars" | "pcb" | null>(null);
+  const active = mode !== null,
+    pcb = mode === "pcb";
   const changing = useRef(false);
-  function toggle(el?: HTMLElement) {
+  function toggle(el?: HTMLElement, next?: "stars" | "pcb") {
     if (changing.current) return;
     const root = document.documentElement;
     const r = el?.getBoundingClientRect();
     const x = r ? r.left + r.width / 2 : innerWidth / 2,
       y = r ? r.top + r.height / 2 : innerHeight / 2;
-    const flip = () => set((a) => !a);
+    const flip = () => set(next ?? (active ? null : "stars"));
     if (!document.startViewTransition || still || matchMedia(reduce).matches) {
       flip();
       return;
@@ -46,22 +49,25 @@ export function useOrbit(still: boolean, blocked: boolean) {
   useEffect(() => {
     if (!active || blocked) return;
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") set(false);
+      if (e.key === "Escape") set(null);
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [active, blocked]);
-  return { active, toggle };
+  return { active, toggle, pcb };
 }
 
 export function OrbitSky({
+  pcb,
   area,
   still,
 }: {
+  pcb: boolean;
   area: keyof typeof colors;
   still: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const lens = useRef<HTMLCanvasElement>(null);
   const ribbon = useRef<SVGPathElement>(null);
   useEffect(() => {
     const canvas = ref.current,
@@ -69,7 +75,9 @@ export function OrbitSky({
     if (!ctx) return;
     const media = matchMedia(reduce);
     const app = canvas.parentElement;
-    const [ice, blue, purple] = colors[area];
+    const [ice, blue, purple] = pcb
+      ? ["#55ffce", "#129885", "#ffa744"]
+      : colors[area];
     let w = 0,
       h = 0,
       frame = 0,
@@ -81,6 +89,13 @@ export function OrbitSky({
     let focus: HTMLElement = null;
     const trail: (Point & { time: number })[] = [];
     const ripples: (Point & { time: number })[] = [];
+    const field = gravity(
+      lens.current,
+      (x, y) => {
+        ripples.push({ x, y, time: clock });
+      },
+      () => quiet,
+    );
     const stars = Array.from({ length: 960 }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -180,9 +195,16 @@ export function OrbitSky({
         );
       } else if (ribbon.current.hasAttribute("d"))
         ribbon.current.removeAttribute("d");
+      field.paint(t, dt);
+      if (pcb) board(ctx, app, cx, cy, w, h, t, quiet, focus);
       const near: Point[] = [];
       while (ripples.length && t - ripples[0].time > 2) ripples.shift();
-      for (let i = 0; i < Math.min(stars.length, (w * h) / 1350 + 100); i++) {
+      for (
+        let i = 0;
+        i <
+        Math.min(stars.length, pcb && !field.force ? 65 : (w * h) / 1350 + 100);
+        i++
+      ) {
         const a = stars[i],
           z = a.depth;
         let x =
@@ -206,7 +228,8 @@ export function OrbitSky({
           x += (u / r) * force * 42;
           y += (v / r) * force * 42;
         }
-        if (!quiet && z > 0.26) {
+        if (field.force) [x, y] = field.bend(x, y, t);
+        else if (!quiet && z > 0.26) {
           const u = pointer.x - x,
             v = pointer.y - y,
             d = u * u + v * v;
@@ -246,7 +269,7 @@ export function OrbitSky({
       }
       // A folded light ribbon. Adjacent curves share a phase so the pointer
       // bends the entire fabric, while scroll moves its horizon with the hero.
-      if (horizon > -180) {
+      if (!pcb && horizon > -180) {
         const span = Math.min(155, h * 0.17, w * 0.15);
         for (let j = 0; j < 29; j++) {
           const f = j / 28;
@@ -267,7 +290,10 @@ export function OrbitSky({
                   Math.sin(u * 13 - t * 0.39 + f * 0.34) * 0.15 +
                   (f - 0.5) * (0.83 + 0.44 * Math.cos(u * 7 + t * 0.53))) +
               lift * (1 - f * 0.8);
-            ctx.lineTo(x, y);
+            if (field.force) {
+              const [a, b] = field.bend(x, y, t);
+              ctx.lineTo(a, b);
+            } else ctx.lineTo(x, y);
           }
           line(
             j < 8 ? ice : j < 18 ? blue : purple,
@@ -279,7 +305,7 @@ export function OrbitSky({
         }
       }
       // Tilted orbital planes share the chip's actual position, including scroll.
-      if (cy + radius > 0 && cy - radius < h) {
+      if (!pcb && cy + radius > 0 && cy - radius < h) {
         for (let n = 0; n < 3; n++) {
           const a = radius * (1 + n * 0.16),
             b = a * (0.42 + 0.07 * n + dy * 0.13),
@@ -306,7 +332,7 @@ export function OrbitSky({
           }
         }
       }
-      if (focus?.isConnected && !quiet) {
+      if (!pcb && focus?.isConnected && !quiet) {
         const r = focus.getBoundingClientRect(),
           tx = r.x + r.width / 2,
           ty = r.y + r.height / 2;
@@ -333,6 +359,7 @@ export function OrbitSky({
     function resize() {
       cancelAnimationFrame(frame);
       quiet = still || media.matches;
+      field.reset();
       if (quiet) {
         clear();
         trail.length = 0;
@@ -393,16 +420,24 @@ export function OrbitSky({
       if (ripples.length > 4) ripples.shift();
     }
     function scroll() {
+      field.reset();
       clear();
       if (quiet) resize();
     }
     function visibility() {
+      field.reset();
       if (document.hidden) cancelAnimationFrame(frame);
       else resize();
     }
     resize();
     const stop = new AbortController(),
       opts = { signal: stop.signal, passive: true };
+    window.addEventListener("pointerdown", field.down, opts);
+    window.addEventListener("pointermove", field.move, opts);
+    window.addEventListener("pointerup", field.end, opts);
+    window.addEventListener("pointercancel", field.end, opts);
+    window.addEventListener("blur", field.reset, opts);
+    document.addEventListener("pointerleave", field.reset, opts);
     window.addEventListener("pointermove", move, opts);
     window.addEventListener("pointerdown", down, opts);
     window.addEventListener("resize", resize, opts);
@@ -412,12 +447,21 @@ export function OrbitSky({
     media.addEventListener("change", resize, opts);
     return () => {
       stop.abort();
+      field.reset();
       clear();
       cancelAnimationFrame(frame);
     };
-  }, [area, still]);
+  }, [area, still, pcb]);
   return (
     <>
+      <canvas
+        hidden
+        ref={lens}
+        width="800"
+        height="800"
+        className="gravityLens"
+        aria-hidden="true"
+      />
       <canvas ref={ref} className="orbitSky" aria-hidden="true" />
       <svg className="comet" aria-hidden="true">
         <path ref={ribbon} />

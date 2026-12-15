@@ -309,3 +309,48 @@ html[data-eclipse="out"]::view-transition-old(root) {
     padding: 6px;
   }
 }
+.gravityLens {
+  position: fixed;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: min(98vw, 740px);
+  height: auto;
+  z-index: 90;
+}
+.app.orbit.pcb {
+  --glint: #6dffcf;
+  --blue: #78ffdc;
+  --fg: #eefffa;
+  --muted: #afd1ca;
+  --panel: #052a27;
+  --line: #54fad33b;
+  background: radial-gradient(ellipse at 78% 24%, #07483f, #031f20 47%, #021116)
+    fixed;
+}
+.orbit.pcb header,
+.orbit.pcb aside {
+  background: #031915d6;
+}
+.orbit.pcb .identity h2 {
+  background-image: linear-gradient(115deg, #fff, #69ffd9 63%, #ffcf85);
+}
+.orbit.pcb .welcome .primary {
+  background: linear-gradient(120deg, #7dfedd, #49d9b4);
+}
+.orbit.pcb .circuit {
+  --electric: #64ffbc;
+  color: #56dfb8;
+}
+.orbit.pcb .circuit .package {
+  filter: drop-shadow(0 0 8px #37ffa68a);
+}
+.orbit.pcb .recentEntry {
+  padding: 10px;
+  background: #042720d1;
+  border: 1px solid #4acf9d80;
+  box-shadow: inset 0 0 0 4px #011e19;
+  border-radius: 5px;
+}
+.orbit.pcb .recentEntry.lit {
+  border-color: #ffcf85;
+}

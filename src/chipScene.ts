@@ -14,15 +14,15 @@ function edge(side: number, distance: number, along: number): Point {
       return [along, -distance];
   }
 }
-function camera(x: number, y: number) {
+function camera(x: number, y: number, open = 0) {
   const angle = 0.68 + x * 0.135,
-    pitch = 0.79 - y * 0.104;
+    pitch = 0.79 - y * 0.104 - open * 0.27;
   const c = Math.cos(angle),
     s = Math.sin(angle),
     v = Math.sin(pitch),
     h = Math.cos(pitch);
   function project(a: number, b: number, z: number): Point {
-    return [250 + a * c - b * s, 181 + (a * s + b * c) * v - z * h];
+    return [250 + a * c - b * s, 181 + open * 44 + (a * s + b * c) * v - z * h];
   }
   return { project, c, s, v, h };
 }
@@ -47,8 +47,9 @@ export function drawChip(
   dark: boolean,
   x: number,
   y: number,
+  open = 0,
 ) {
-  const { project, c, s, v, h } = camera(x, y);
+  const { project, c, s, v, h } = camera(x, y, open);
   const scale = ctx.canvas.width / 500;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, 500, 340);
@@ -114,7 +115,7 @@ export function drawChip(
     }
   }
   ctx.save();
-  ctx.transform(c, s * v, -s, c * v, 250, 181);
+  ctx.transform(c, s * v, -s, c * v, 250, 181 + open * 44);
   const face = (z: number, r: number, paint: string | CanvasGradient) => {
     ctx.beginPath();
     ctx.roundRect(-r - (z * h * s) / v, -r - (z * h * c) / v, 2 * r, 2 * r, 14);
@@ -128,12 +129,60 @@ export function drawChip(
       ? ["#161c25", "#293241", "#080d14", "#303847", "#131721"]
       : ["#ccd0da", "#9fa5b1", "#e7e9ef", "#9da2af", "#bcc2cc"],
   );
-  for (let z = 4; z < 28; z++)
+  for (let z = 4; z < 16; z++)
     face(
       z,
       109 - Math.abs(16 - z) * 0.18,
       z === 15 ? (dark ? "#090d15" : "#959baa") : wall,
     );
+  // The carrier, lifted die and cover share the pin camera.
+  if (open > 0) {
+    face(16, 106, "#112c48");
+    face(17, 99, "#b48346");
+    face(18, 97, "#07182e");
+    ctx.save();
+    const die = 19 + open * 48;
+    const local = (z: number) => [(-z * h * s) / v, (-z * h * c) / v] as Point;
+    for (let i = 0; i < 4; i++)
+      for (const along of pins) {
+        const at = (r: number, d: number, z: number): Point => {
+          const [a, b] = edge(i, r, d),
+            [u, v] = local(z);
+          return [a + u, b + v];
+        };
+        const p = at(101, along, 19),
+          q = at(55, along * 0.52, die + 4);
+        ctx.fillStyle = "#ffd494";
+        ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6);
+        ctx.beginPath();
+        ctx.moveTo(...p);
+        ctx.quadraticCurveTo(...at(82, along * 0.76, die + 32 * open), ...q);
+        ctx.strokeStyle = gradient(p, q, ["#ba7537", "#fff6bb", "#ffae46"]);
+        ctx.lineWidth = 1.55;
+        ctx.stroke();
+      }
+    face(die - 3, 57, "#146798");
+    face(die, 56, "#a3ffff");
+    face(die + 1, 54, "#071936");
+    ctx.translate(...local(die + 2));
+    for (let i = 0; i < 4; i++) {
+      for (let n = -46; n <= 46; n += 6) {
+        ctx.fillStyle = "#ffce78";
+        ctx.fillRect(n, -53, 3, 6);
+        ctx.fillStyle = "#49dfff";
+        ctx.fillRect(n, -45, 2, 4);
+      }
+      ctx.rotate(Math.PI / 2);
+    }
+    ctx.strokeStyle = "#409de0";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-39, -39, 78, 78);
+    ctx.restore();
+    ctx.translate(...local(open * 122));
+    ctx.globalAlpha = (1 - open * 0.82) ** 2;
+  }
+  for (let z = 16; z < 28; z++) face(z, 109 - Math.abs(16 - z) * 0.18, wall);
+  ctx.globalAlpha = 1 - open * 0.78;
   face(28, 106, dark ? "#556273" : "#fefeff");
   face(
     29,
@@ -167,10 +216,22 @@ export function drawChip(
     dark ? ["#020509", "#485267"] : ["#9fa7b6", "#fff"],
   );
   ctx.fill();
+  if (open > 0) {
+    ctx.globalAlpha = open * 0.88;
+    ctx.strokeStyle = "#82edff";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.roundRect(sx - 104, sy - 104, 208, 208, 14);
+    ctx.stroke();
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = "#55adff";
+    ctx.strokeRect(sx - 91, sy - 91, 182, 182);
+  }
   ctx.restore();
+  mark.style.width = 25 - open * 10 + "%";
   mark.style.transform =
     "translate(-50%,-50%) matrix(" +
     [c, s * v, -s, c * v, 0, 0].join(",") +
     ")";
-  mark.style.top = (181 - 29 * h) / 3.4 + "%";
+  mark.style.top = (181 + 44 * open - (29 + 40 * open) * h) / 3.4 + "%";
 }

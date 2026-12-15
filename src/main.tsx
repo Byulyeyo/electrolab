@@ -332,13 +332,15 @@ function App({ initial }) {
         "app " +
         area +
         " " +
-        (orbit.active ? "orbit " : "") +
+        (orbit.pcb ? "orbit pcb " : orbit.active ? "orbit " : "") +
         (dark ? "dark " : "") +
         (d.noMotion ? "still " : "") +
         (menu ? "show" : "")
       }
     >
-      {orbit.active && <OrbitSky area={area} still={!!d.noMotion} />}
+      {orbit.active && (
+        <OrbitSky pcb={orbit.pcb} area={area} still={!!d.noMotion} />
+      )}
       {menu && <div className="veil" onClick={() => H(false)} />}
       <aside>
         <button className="brand" onClick={() => go(landing)}>
@@ -441,12 +443,12 @@ function App({ initial }) {
           {orbit.active && (
             <button
               className="orbitToggle"
-              title="退出星轨模式"
-              aria-label="退出星轨模式"
+              title={orbit.pcb ? "退出 PCB 创世模式" : "退出星轨模式"}
+              aria-label={orbit.pcb ? "退出 PCB 创世模式" : "退出星轨模式"}
               onClick={(e) => orbit.toggle(e.currentTarget)}
             >
               <Orbit />
-              <span>退出星轨</span>
+              <span>{orbit.pcb ? "退出 PCB" : "退出星轨"}</span>
             </button>
           )}
           {!orbit.active && (
