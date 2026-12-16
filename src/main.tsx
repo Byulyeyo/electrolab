@@ -141,8 +141,8 @@ function ToolGroup({ overview, pages, page, go, children }) {
           <ChevronRight aria-hidden="true" />
         </button>
       </div>
-      <div className="toolPages" id={id} hidden={!expanded}>
-        {children}
+      <div className="toolPages" id={id} inert={!expanded}>
+        <div>{children}</div>
       </div>
     </>
   );

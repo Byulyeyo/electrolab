@@ -115,7 +115,7 @@ export function board(
   }
   const nodes = Array.from(
     app.querySelectorAll<HTMLElement>(
-      ".recentEntry,.tile,.favGrid button,nav button",
+      ".recentEntry,.tile,.favGrid button,nav button:not([inert] *)",
     ),
   ).slice(0, 26);
   if (focus?.isConnected && !nodes.includes(focus)) nodes.push(focus);
