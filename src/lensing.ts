@@ -4,7 +4,7 @@ let mapUrl: string;
 function displacement() {
   if (mapUrl) return mapUrl;
   const canvas = document.createElement("canvas");
-  const n = 512;
+  const n = 1024;
   canvas.width = canvas.height = n;
   const ctx = canvas.getContext("2d");
   const image = ctx.createImageData(n, n);
@@ -18,8 +18,8 @@ function displacement() {
       const lens = (2.03 * falloff) / Math.max(0.99, r * r);
       const spin = (0.18 * falloff) / Math.max(1, r * r * r);
       const at = 4 * (j * n + i);
-      image.data[at] = 128 - 60 * (x * lens - y * spin);
-      image.data[at + 1] = 128 - 60 * (y * lens + x * spin);
+      image.data[at] = 127.5 - 60 * (x * lens - y * spin);
+      image.data[at + 1] = 127.5 - 60 * (y * lens + x * spin);
       image.data[at + 3] = 255 * Math.min(1, Math.max(0, (4.98 - r) * 3));
     }
   ctx.putImageData(image, 0, 0);
@@ -41,15 +41,19 @@ export function pageLens(canvas: HTMLCanvasElement) {
     filter.setAttribute("color-interpolation-filters", "sRGB");
     filter.innerHTML = `
  <feImage result="field" preserveAspectRatio="none"/>
- <feDisplacementMap in="SourceGraphic" in2="field" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+ <feGaussianBlur in="SourceGraphic" stdDeviation="0.56" result="sample"/>
+ <feDisplacementMap in="sample" in2="field" xChannelSelector="R" yChannelSelector="G" result="distorted"/>
+ <feGaussianBlur in="distorted" stdDeviation="0.5" result="warped"/>
  <feComposite in="warped" in2="field" operator="in" result="inner"/>
  <feComposite in="SourceGraphic" in2="field" operator="out" result="outer"/>
  <feComposite in="outer" in2="inner" operator="arithmetic" k2="1" k3="1"/>`;
     svg.append(filter);
     const image = filter.children[0],
-      warp = filter.children[1];
+      warp = filter.children[2];
+    // Confine prefiltering and edge reconstruction to the lens footprint.
+    const local = Array.from(filter.children).slice(0, 4);
     const before = node.style.filter;
-    return { node, image, warp, id, before };
+    return { node, image, warp, id, before, local };
   });
   let lastX = -1,
     lastY = -1,
@@ -77,7 +81,7 @@ export function pageLens(canvas: HTMLCanvasElement) {
     lastX = x;
     lastY = y;
     lastRadius = radius;
-    for (const { node, image, warp, id, before } of layers) {
+    for (const { node, warp, id, before, local } of layers) {
       const rect = node.getBoundingClientRect();
       const u = x - rect.left,
         v = y - rect.top,
@@ -92,10 +96,12 @@ export function pageLens(canvas: HTMLCanvasElement) {
         node.style.filter = before;
         continue;
       }
-      image.setAttribute("x", String(u - span));
-      image.setAttribute("y", String(v - span));
-      image.setAttribute("width", String(2 * span));
-      image.setAttribute("height", String(2 * span));
+      for (const primitive of local) {
+        primitive.setAttribute("x", String(u - span));
+        primitive.setAttribute("y", String(v - span));
+        primitive.setAttribute("width", String(2 * span));
+        primitive.setAttribute("height", String(2 * span));
+      }
       warp.setAttribute("scale", String((radius * 255) / 60));
       node.style.filter = "url(#" + id + ")";
     }

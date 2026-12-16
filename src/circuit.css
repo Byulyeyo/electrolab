@@ -81,73 +81,29 @@
   display: grid;
   place-items: center;
   color: #182236;
-  mix-blend-mode: multiply;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 .circuit .chipMark img,
 .circuit .chipMark svg {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: contrast(2);
+}
+.circuit > svg.inkDefs {
+  width: 0;
+  height: 0;
+}
+.circuit .chipMark img {
+  filter: url(#chip-ink);
+}
+.dark .circuit .chipMark img {
+  filter: url(#chip-ink) invert(1);
 }
 .dark .circuit .chipMark {
-  mix-blend-mode: screen;
+  color: #e5faff;
 }
-.dark .circuit .chipMark :is(img, svg) {
-  filter: contrast(2) invert(1);
-}
-.circuit.powered .chipMark::before {
-  content: "";
-  position: absolute;
-  inset: -24%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #448aff66, transparent);
-  z-index: -1;
-}
-.circuit.powered .chipMark :is(img, svg) {
-  filter: contrast(2);
-}
-.circuit.powered .chipMark:has(img) {
-  background: #165dff;
-}
-.circuit.powered .chipMark img {
-  background: white;
-  mix-blend-mode: screen;
-}
-.circuit.powered .chipMark svg {
-  color: var(--electric);
-  filter: none;
-}
-.dark .circuit.powered .chipMark {
-  background: transparent;
-}
-.dark .circuit.powered .chipMark svg {
-  color: black;
-}
-.dark .circuit.powered .chipMark :is(img, svg) {
-  filter: contrast(2) invert(1) sepia(1) saturate(8) hue-rotate(155deg);
-}
-.circuit.powered:not(.quiet) .chipMark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--electric);
-  border-radius: 12%;
-  box-shadow: 0 0 10px #198bff66;
-  animation: chipRing 1.15s cubic-bezier(0.2, 0.65, 0.27, 1) both;
-}
-@keyframes chipRing {
-  from {
-    transform: scale(0.55);
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.88;
-  }
-  to {
-    transform: scale(1.64);
-    opacity: 0;
-  }
+.circuit.powered .chipMark {
+  filter: drop-shadow(0 0 6px var(--electric));
 }
 .circuit .chipSwitch,
 .circuit .chipSwitch:hover {

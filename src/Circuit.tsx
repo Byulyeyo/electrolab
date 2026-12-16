@@ -162,6 +162,22 @@ export function Circuit({
           </g>
         ))}
       </svg>
+      {logo && (
+        <svg className="inkDefs" width="0" height="0" aria-hidden="true">
+          <defs>
+            <filter id="chip-ink" colorInterpolationFilters="sRGB">
+              {/* Keep only the dark artwork, including antialiased edges. */}
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 0 0
+                -0.36 -1.2 -0.14 1.35 0"
+              />
+            </filter>
+          </defs>
+        </svg>
+      )}
       <div className="package">
         <canvas ref={canvas} aria-hidden="true" />
         <span ref={mark} className="chipMark" aria-hidden="true">
