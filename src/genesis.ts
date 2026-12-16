@@ -1,3 +1,4 @@
+import { boardDrivers } from "./chipScene";
 import { pageLens } from "./lensing";
 import { drawDisk } from "./accretion";
 type Pen = CanvasRenderingContext2D;
@@ -14,6 +15,7 @@ export function board(
   quiet: boolean,
   focus: HTMLElement | null,
   remaining: number,
+  now: number,
 ) {
   g.save();
   g.globalAlpha = 0.73 * Math.min(1, remaining * 4);
@@ -29,99 +31,167 @@ export function board(
     g.lineTo(w, i);
   }
   g.stroke();
-  // Route parallel copper traces with 45 degree bends and plated vias.
-  function bus(tx: number, ty: number, lane: number, hot = false) {
-    const dx = tx - x,
-      dy = ty - y,
-      sx = Math.sign(dx),
-      sy = Math.sign(dy);
-    const diag = Math.min(Math.abs(dx), Math.abs(dy)) * 0.74;
-    const mx = x + (dx - sx * diag) * 0.55,
-      my = y + (dy - sy * diag) * 0.45;
+  const surface = app.querySelector<HTMLCanvasElement>(
+    ".circuit .package canvas",
+  );
+  const rect = surface?.getBoundingClientRect();
+  const pins = surface && boardDrivers.get(surface)?.(now);
+  type Point = [number, number];
+  const point = ([u, v]: Point): Point => [
+    rect.left + (u * rect.width) / 500,
+    rect.top + (v * rect.height * surface.width) / (500 * surface.height),
+  ];
+  // One polyline per contact. Both directions use distance along that same path.
+  function trace(lane: number, points: Point[], progress: number, hot = false) {
     const path = new Path2D();
-    path.moveTo(x, y);
-    const bevel = Math.min(Math.abs(mx - x), Math.abs(my - y));
-    path.lineTo(mx - sx * bevel, y);
-    path.lineTo(mx, y + sy * bevel);
-    path.lineTo(mx, my);
-    path.lineTo(mx + sx * diag, my + sy * diag);
-    const last = Math.min(Math.abs(tx - mx) - diag, Math.abs(ty - my) - diag);
-    path.lineTo(tx - sx * last, my + sy * diag);
-    path.lineTo(tx, my + sy * (diag + last));
-    path.lineTo(tx, ty);
-    const len =
-      Math.abs(dx) + Math.abs(dy) - (diag + bevel + last) * (2 - Math.SQRT2);
-    const travel = Math.max(
-      0,
-      Math.min(1, remaining * 1.25 - (lane % 6) * 0.045),
-    );
-    const end = quiet
-      ? len
-      : Math.min(len * travel, Math.max(0, (t - 0.19) * 1050 - lane * 13));
-    if (!end) return;
-    const gold = lane % 5 === 1;
-    g.lineWidth = hot ? 2 : 1.1;
-    g.setLineDash([end, len + 1]);
+    const [start, ...rest] = points;
+    path.moveTo(...start);
+    let len = 0,
+      prev = start;
+    for (const p of rest) {
+      len += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      path.lineTo(...p);
+      prev = p;
+    }
+    if (len < 1) return;
+    const gold = lane % 7 === 2;
+    const color = gold ? "#ffca76" : "#75ffdf";
+    const end = quiet ? len : progress * len;
     g.lineDashOffset = 0;
-    g.strokeStyle = hot ? "#69fff6aa" : gold ? "#ffbd6655" : "#37ffd04d";
+    g.lineWidth = hot ? 2 : 1.15;
+    g.strokeStyle = gold ? "#e1a75e38" : "#59ddc62b";
+    g.stroke(path);
+    if (!end) return;
+    g.setLineDash([end, len + 1]);
+    g.strokeStyle = hot ? "#79ffefbc" : gold ? "#efb06466" : "#38dfb951";
     g.stroke(path);
     g.setLineDash([]);
     if (end < len) {
-      // A bright moving tip follows the last powered section on each trace.
-      const head = Math.min(24, end);
-      g.setLineDash([head, len + 1]);
-      g.lineDashOffset = head - end;
-      g.strokeStyle = gold ? "#ffdf91" : "#95ffe8";
-      g.lineWidth = 2;
-      g.stroke(path);
-      g.setLineDash([]);
-      g.lineDashOffset = 0;
-    }
-    if (end >= len) {
+      const head = Math.min(end, Math.max(8, Math.min(58, len * 0.16)));
+      g.shadowColor = color;
+      g.shadowBlur = 8;
+      for (const width of [head, Math.min(7, head)]) {
+        g.setLineDash([width, len + 1]);
+        // On shutdown the white leading edge faces the contact, not the via.
+        g.lineDashOffset = (remaining < 1 ? head : width) - end;
+        g.strokeStyle = width === head ? color : "#fff";
+        g.lineWidth = width === head ? 2 : 3;
+        g.stroke(path);
+      }
+      g.shadowBlur = 0;
+    } else {
       g.beginPath();
-      g.arc(tx, ty, hot ? 6 : 3, 0, tau);
-      g.strokeStyle = gold ? "#ffca76" : "#57dabe";
+      g.arc(...prev, hot ? 5 : 2.6, 0, tau);
+      g.strokeStyle = color;
       g.stroke();
-      g.fillStyle = hot ? "#afffff" : "#19816c";
+      g.fillStyle = "#043a32";
       g.fill();
-      if (!quiet) {
-        g.setLineDash([hot ? 58 : 21, hot ? 158 : 430]);
-        g.lineDashOffset =
-          (remaining < 1 ? 1 : -1) * t * (hot ? 510 : 185) - lane * 65;
-        g.strokeStyle = hot ? "#ffffff" : gold ? "#ffce85" : "#75ffdf";
-        g.shadowColor = g.strokeStyle;
-        g.shadowBlur = 7;
+      if (!quiet && len > 68) {
+        g.setLineDash([hot ? 52 : 18, hot ? 165 : 500]);
+        g.lineDashOffset = -t * (hot ? 510 : 185) - lane * 65;
+        g.strokeStyle = hot ? "#fff" : color;
+        g.shadowColor = color;
+        g.shadowBlur = 5;
         g.stroke(path);
         g.shadowBlur = 0;
-        g.setLineDash([]);
       }
     }
+    g.setLineDash([]);
+    g.lineDashOffset = 0;
   }
-  for (let i = 0; i < 6; i++) {
-    bus(18 + i * 12, h * 0.22 + i * 10, i);
-    bus(w - 14 - i * 10, h * 0.68 + i * 16, i + 6);
-    bus(w * 0.38 - i * 14, h - 20 - i * 9, i + 12);
-    bus(w * 0.59 + i * 12, 24 + i * 9, i + 18);
+  function route(start: Point, dest: Point, horizontal: boolean): Point[] {
+    const [a, b] = start,
+      [u, v] = dest;
+    const dx = u - a,
+      dy = v - b,
+      d = Math.min(Math.abs(dx), Math.abs(dy));
+    const sx = d * Math.sign(dx),
+      sy = d * Math.sign(dy);
+    const mx = (dx - sx) * 0.45,
+      my = (dy - sy) * 0.45;
+    return horizontal
+      ? [start, [a + mx, b], [a + mx + sx, b + sy], [u, b + sy], dest]
+      : [start, [a, b + my], [a + sx, b + my + sy], [a + sx, v], dest];
   }
-  const nodes = app.querySelectorAll<HTMLElement>(
-    ".recentEntry,.tile,.favGrid button,nav button",
-  );
-  for (const [i, el] of Array.from(nodes).slice(0, 26).entries()) {
-    const r = el.getBoundingClientRect();
-    if (r.width && r.bottom > 0 && r.top < h)
-      bus(
-        r.right < x ? r.right - 7 : r.left + 7,
-        r.top + 10,
-        i + 24,
-        focus === el,
+  const nodes = Array.from(
+    app.querySelectorAll<HTMLElement>(
+      ".recentEntry,.tile,.favGrid button,nav button",
+    ),
+  ).slice(0, 26);
+  if (focus?.isConnected && !nodes.includes(focus)) nodes.push(focus);
+  const targets = nodes
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.width && r.bottom > 0 && r.top < h);
+  if (pins?.length && rect.width) {
+    const banks: Point[][] = [[], [], [], []];
+    for (let i = 0; i < 48; i++) {
+      const { pad } = pins[i];
+      // Each edge of the package fans out to two adjacent page edges.
+      const bank = Math.floor((i + 6) / 12) % 4;
+      const slot = (i + 6) % 12;
+      banks[bank][slot] = point(pad);
+    }
+    const destinations = new Map<number, { end: Point; hot: boolean }>();
+    for (const { el, r } of targets) {
+      const bank = el.closest("nav") ? 2 : r.top > y ? 1 : r.right < x ? 2 : 3;
+      const end: Point = [
+        bank === 2 ? r.right - 5 : r.left + 9,
+        r.top + (bank === 2 ? r.height / 2 : 6),
+      ];
+      let best = -1,
+        dist = Infinity;
+      banks[bank].forEach(([u, v], slot) => {
+        const lane = (bank * 12 + slot + 42) % 48;
+        const d = Math.hypot(u - end[0], v - end[1]);
+        if (!destinations.has(lane) && d < dist) {
+          best = lane;
+          dist = d;
+        }
+      });
+      if (best !== -1) destinations.set(best, { end, hot: el === focus });
+    }
+    pins.forEach(({ tip, pad, progress }, i) => {
+      const bank = Math.floor((i + 6) / 12) % 4,
+        slot = (i + 6) % 12;
+      const [u, v] = point(pad);
+      const target = destinations.get(i);
+      const ends: Point[] = [
+        [w - 13 - (slot % 3) * 8, v + (slot - 5.5) * 7],
+        [u - (slot - 5.5) * 16, h - 16 - (slot % 3) * 9],
+        [18 + (slot % 3) * 12, v - (slot - 5.5) * 15],
+        [u + (slot - 5.5) * 15, 22 + (slot % 3) * 10],
+      ];
+      const end = target?.end ?? ends[bank];
+      const short =
+        !target &&
+        (slot % 2 === 0 || (!bank && u >= w - 30) || (bank === 3 && v < 32));
+      const path = short
+        ? [[u, v] as Point]
+        : route([u, v], end, bank % 2 === 0);
+      trace(i, [point(tip), ...path], progress, target?.hot);
+    });
+  } else {
+    // Pages without the homepage chip keep a shared virtual bus origin.
+    const fallback = (i: number, end: Point, hot = false) =>
+      trace(
+        i,
+        route([x, y], end, true),
+        Math.max(0, Math.min(remaining, t * 0.8 - i * 0.008)),
+        hot,
       );
-  }
-  if (
-    focus?.isConnected &&
-    !focus.matches(".recentEntry,.tile,.favGrid button,nav button")
-  ) {
-    const r = focus.getBoundingClientRect();
-    bus(r.left + r.width / 2, r.top + r.height / 2, 0, true);
+    for (let i = 0; i < 6; i++) {
+      fallback(i, [18 + i * 12, h * 0.22 + i * 10]);
+      fallback(i + 6, [w - 14 - i * 10, h * 0.68 + i * 16]);
+      fallback(i + 12, [w * 0.38 - i * 14, h - 20 - i * 9]);
+      fallback(i + 18, [w * 0.59 + i * 12, 24 + i * 9]);
+    }
+    targets.forEach(({ r, el }, i) =>
+      fallback(
+        i + 24,
+        [r.right < x ? r.right - 7 : r.left + 7, r.top + 10],
+        focus === el,
+      ),
+    );
   }
   g.restore();
 }

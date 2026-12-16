@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Cpu } from "lucide-react";
-import { drawChip, traces } from "./chipScene";
+import {
+  drawChip,
+  traces,
+  boardDrivers,
+  pcbShutdownMs,
+  type Contact,
+} from "./chipScene";
 import { shutdownMs } from "./genesis";
 import "./circuit.css";
 
@@ -25,6 +31,7 @@ export function Circuit({
   const pending = useRef(0);
   const opening = useRef(0);
   const charge = useRef(0);
+  const power = useRef(0);
   const pose = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const cancel = () => {
@@ -56,7 +63,7 @@ export function Circuit({
     const id = setTimeout(() => trigger(0), quiet ? 850 : 1650);
     return () => clearTimeout(id);
   }, [pulse, quiet, orbit.closing]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = container.current,
       surface = canvas.current,
       logoMark = mark.current;
@@ -69,6 +76,8 @@ export function Circuit({
       last = 0;
     const expanded = orbit.active && !orbit.pcb && !orbit.closing;
     const powered = orbit.pcb && !orbit.closing;
+    let contacts: Contact[] = [];
+    const initialPower = power.current;
     const initialCharge = charge.current;
     const targetCharge = Number(powered);
     const from = opening.current,
@@ -76,11 +85,18 @@ export function Circuit({
       start = orbit.exitAt.current || performance.now();
     const render = () => {
       const elapsed = performance.now() - start;
-      const duration = orbit.closing ? shutdownMs : expanded ? 1540 : 1300;
+      const duration = orbit.pcb
+        ? orbit.closing
+          ? pcbShutdownMs
+          : 1640
+        : orbit.closing
+          ? shutdownMs
+          : 1540;
       const delay = powered ? 150 : 0;
       const t = quiet
         ? 1
         : Math.max(0, Math.min(1, (elapsed - delay) / duration));
+      power.current = initialPower + (targetCharge - initialPower) * t;
       const k = 0.5 - 0.5 * Math.cos(t * Math.PI);
       opening.current = t === 1 ? goal : from + (goal - from) * k;
       charge.current =
@@ -88,7 +104,16 @@ export function Circuit({
           ? targetCharge
           : initialCharge + (targetCharge - initialCharge) * k;
       pose.current = { x, y };
-      drawChip(ctx, logoMark, dark, x, y, opening.current, charge.current);
+      contacts = drawChip(
+        ctx,
+        logoMark,
+        dark,
+        x,
+        y,
+        opening.current,
+        charge.current,
+        power.current,
+      );
     };
     const resize = () => {
       const width = Math.max(
@@ -120,14 +145,16 @@ export function Circuit({
       frame =
         settled && opening.current === goal && charge.current === targetCharge
           ? 0
-          : requestAnimationFrame(tick);
+          : orbit.pcb
+            ? -1
+            : requestAnimationFrame(tick);
     }
     function tilt(a: number, b: number) {
       tx = a;
       ty = b;
       if (!frame) {
         last = performance.now();
-        frame = requestAnimationFrame(tick);
+        frame = orbit.pcb ? -1 : requestAnimationFrame(tick);
       }
     }
     function move(e: PointerEvent) {
@@ -138,6 +165,12 @@ export function Circuit({
         limit(((e.clientY - r.top) / r.height) * 2 - 1),
       );
     }
+    // The PCB canvas owns the frame clock while the chip and its traces are connected.
+    if (orbit.pcb)
+      boardDrivers.set(surface, (now) => {
+        if (frame === -1) tick(now);
+        return contacts;
+      });
     const reset = () => tilt(0, 0);
     const scene: HTMLElement = orbit.active ? box.closest(".app") : box;
     if (!quiet) {
@@ -148,6 +181,7 @@ export function Circuit({
       scene.addEventListener("pointercancel", reset);
     }
     return () => {
+      boardDrivers.delete(surface);
       observer.disconnect();
       cancelAnimationFrame(frame);
       scene.removeEventListener("pointermove", move);
@@ -164,26 +198,28 @@ export function Circuit({
         (pulse && !orbit.closing ? " powered" : "")
       }
     >
-      <svg viewBox="0 0 500 340" aria-hidden="true" fill="none">
-        {traces.map(({ path, end }, i) => (
-          <g key={i}>
-            <path d={path} className="route" />
-            <circle cx={end[0]} cy={end[1]} r="2.7" />
-            {!quiet && (
-              <path
-                key={pulse}
-                pathLength="100"
-                d={path}
-                className="signal"
-                style={{
-                  animationDelay:
-                    (pulse ? (i % 4) * 0.058 : -((i * 2.37) % 11)) + "s",
-                }}
-              />
-            )}
-          </g>
-        ))}
-      </svg>
+      {!orbit.pcb && (
+        <svg viewBox="0 0 500 340" aria-hidden="true" fill="none">
+          {traces.map(({ path, end }, i) => (
+            <g key={i}>
+              <path d={path} className="route" />
+              <circle cx={end[0]} cy={end[1]} r="2.7" />
+              {!quiet && (
+                <path
+                  key={pulse}
+                  pathLength="100"
+                  d={path}
+                  className="signal"
+                  style={{
+                    animationDelay:
+                      (pulse ? (i % 4) * 0.058 : -((i * 2.37) % 11)) + "s",
+                  }}
+                />
+              )}
+            </g>
+          ))}
+        </svg>
+      )}
       {logo && (
         <svg className="inkDefs" width="0" height="0" aria-hidden="true">
           <defs>

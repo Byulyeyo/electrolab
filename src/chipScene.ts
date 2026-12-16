@@ -1,6 +1,12 @@
 // Orthographic projection of a ceramic package with four banks of bent leads.
 // Coordinates are in the artwork's 500 × 340 view box, with Z pointing up.
 type Point = [number, number];
+export type Contact = { tip: Point; pad: Point; progress: number };
+export const boardDrivers = new WeakMap<
+  HTMLCanvasElement,
+  (now: number) => Contact[]
+>();
+export const pcbShutdownMs = 1280;
 const pins = Array.from({ length: 12 }, (_, i) => (i - 5.5) * 16);
 function edge(side: number, distance: number, along: number): Point {
   switch (side) {
@@ -49,7 +55,9 @@ export function drawChip(
   y: number,
   open = 0,
   charge = 0,
+  power = 0,
 ) {
+  const contacts: Contact[] = [];
   // A reversible bank and lift seats the package as its contacts light up.
   const lift = Math.sin(Math.PI * charge);
   const { project, c, s, v, h } = camera(
@@ -57,6 +65,7 @@ export function drawChip(
     y + 1.25 * lift,
     open,
   );
+  const neutral = camera(0, 0);
   const scale = ctx.canvas.width / 500;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, 500, 340);
@@ -89,6 +98,21 @@ export function drawChip(
     for (const along of pins) {
       const at = (i: number, w: number, dz = 0) =>
         project(...edge(side, profile[i][0], along + w), profile[i][1] + dz);
+      // Use the very same projection and terminal cross-section as the lead.
+      const tip = at(profile.length - 1, 0, -1.9);
+      tip[1] -= 23 * lift;
+      const index = (along + 88) / 16;
+      const pad = neutral.project(
+        ...edge(side, 175 + (index % 2) * 11, along * 1.24),
+        0,
+      );
+      const phase = index / 11;
+      const delay = 0.06 + 0.24 * phase;
+      contacts[side * 12 + index] = {
+        tip,
+        pad,
+        progress: Math.max(0, Math.min(1, (power - delay) / (1 - delay))),
+      };
       const left = profile.map((_, i) => at(i, -5)),
         right = profile.map((_, i) => at(i, 5));
       const rim = side === 0 || side === 3 ? 5 : -5;
@@ -117,8 +141,7 @@ export function drawChip(
       const lead = [...left, ...right.reverse()];
       polygon(lead, paint);
       if (charge > 0) {
-        const phase = (along + 88) / 176;
-        const bright = Math.max(0, Math.min(1, (charge - 0.7 * phase) * 4));
+        const bright = Math.max(0, Math.min(1, (power - 0.24 * phase) * 11));
         if (bright) {
           ctx.save();
           ctx.globalAlpha = bright * (0.42 + 0.52 * lift);
@@ -267,4 +290,5 @@ export function drawChip(
     ")";
   mark.style.top =
     (181 - 23 * lift + 44 * open - (29 + 40 * open) * h) / 3.4 + "%";
+  return contacts;
 }

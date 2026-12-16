@@ -1,3 +1,4 @@
+import { pcbShutdownMs } from "./chipScene";
 import { board, gravity, shutdownMs } from "./genesis";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -72,7 +73,10 @@ export function useOrbit(still: boolean, blocked: boolean) {
     if (active && (visible || pcb) && !quiet()) {
       exitAt.current = performance.now();
       setClosing(true);
-      timer.current = window.setTimeout(reveal, shutdownMs + 45);
+      timer.current = window.setTimeout(
+        reveal,
+        (pcb ? pcbShutdownMs : shutdownMs) + 45,
+      );
     } else reveal();
   }
   useEffect(() => {
@@ -231,9 +235,9 @@ export function OrbitSky({
       field?.paint(t, dt);
       if (pcb) {
         const remaining = exitAt.current
-          ? Math.max(0, 1 - (time - exitAt.current) / shutdownMs)
+          ? Math.max(0, 1 - (time - exitAt.current) / pcbShutdownMs)
           : 1;
-        board(ctx, app, cx, cy, w, h, t, quiet, focus, remaining);
+        board(ctx, app, cx, cy, w, h, t, quiet, focus, remaining, time);
       }
       const near: Point[] = [];
       while (ripples.length && t - ripples[0].time > 2) ripples.shift();
@@ -402,8 +406,9 @@ export function OrbitSky({
         trail.length = 0;
         ripples.length = 0;
       }
-      w = innerWidth;
-      h = innerHeight;
+      // Match the actual drawing area even with a reserved scrollbar gutter.
+      w = canvas.clientWidth || innerWidth;
+      h = canvas.clientHeight || innerHeight;
       const ratio = Math.min(
         devicePixelRatio,
         1.5,
@@ -411,7 +416,7 @@ export function OrbitSky({
       );
       canvas.width = w * ratio;
       canvas.height = h * ratio;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
       stamp = performance.now() - 40;
       render(performance.now());
     }
