@@ -120,7 +120,15 @@ aside {
   flex-direction: column;
   padding: 0 15px 18px;
   z-index: 5;
-  overflow: auto;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+aside::-webkit-scrollbar {
+  display: none;
+}
+aside > nav,
+aside > .disk {
+  flex-shrink: 0;
 }
 .brand {
   height: 74px;
