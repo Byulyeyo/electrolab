@@ -1,3 +1,4 @@
+import Micro from "./Micro";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Cpu } from "lucide-react";
 import {
@@ -254,7 +255,7 @@ export function Circuit({
           orbit.pcb
             ? "单击退出 · 双击进入星轨"
             : orbit.active
-              ? "单击退出 · 双击进入 PCB · 长按空白处拖动黑洞"
+              ? "单击退出 · 双击进入 PCB · 向上滚动进入微观世界"
               : "单击解构芯片 · 双击 PCB 创世 · 键盘 Shift + Enter 进入 PCB"
         }
         aria-pressed={orbit.active}
@@ -272,6 +273,13 @@ export function Circuit({
           if (double || e.detail === 0) activate(double || e.shiftKey);
           else pending.current = window.setTimeout(() => activate(false), 320);
         }}
+      />
+      <Micro
+        chip={canvas}
+        quiet={quiet}
+        stars={orbit.active && !orbit.pcb && !orbit.closing}
+        active={orbit.active}
+        pending={pending}
       />
     </div>
   );
