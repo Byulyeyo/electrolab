@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Cpu } from "lucide-react";
 import { drawChip, traces } from "./chipScene";
+import { shutdownMs } from "./genesis";
 import "./circuit.css";
 
 export function Circuit({
@@ -23,6 +24,8 @@ export function Circuit({
   const [pulse, trigger] = useState(0);
   const pending = useRef(0);
   const opening = useRef(0);
+  const charge = useRef(0);
+  const pose = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const cancel = () => {
       window.clearTimeout(pending.current);
@@ -45,33 +48,47 @@ export function Circuit({
     return () => media.removeEventListener("change", change);
   }, []);
   useEffect(() => {
+    if (orbit.closing) {
+      trigger(0);
+      return;
+    }
     if (!pulse) return;
     const id = setTimeout(() => trigger(0), quiet ? 850 : 1650);
     return () => clearTimeout(id);
-  }, [pulse, quiet]);
+  }, [pulse, quiet, orbit.closing]);
   useEffect(() => {
     const box = container.current,
       surface = canvas.current,
       logoMark = mark.current;
     const ctx = surface.getContext("2d");
     if (!ctx) return;
-    let x = 0,
-      y = 0,
-      tx = 0,
+    let { x, y } = pose.current;
+    let tx = 0,
       ty = 0,
       frame = 0,
       last = 0;
-    const expanded = orbit.active && !orbit.pcb;
+    const expanded = orbit.active && !orbit.pcb && !orbit.closing;
+    const powered = orbit.pcb && !orbit.closing;
+    const initialCharge = charge.current;
+    const targetCharge = Number(powered);
     const from = opening.current,
       goal = Number(expanded),
-      start = performance.now();
+      start = orbit.exitAt.current || performance.now();
     const render = () => {
+      const elapsed = performance.now() - start;
+      const duration = orbit.closing ? shutdownMs : expanded ? 1540 : 1300;
+      const delay = powered ? 150 : 0;
       const t = quiet
         ? 1
-        : Math.min(1, (performance.now() - start) / (expanded ? 1540 : 620));
-      opening.current =
-        from + (goal - from) * (0.5 - 0.5 * Math.cos(t * Math.PI));
-      drawChip(ctx, logoMark, dark, x, y, opening.current);
+        : Math.max(0, Math.min(1, (elapsed - delay) / duration));
+      const k = 0.5 - 0.5 * Math.cos(t * Math.PI);
+      opening.current = t === 1 ? goal : from + (goal - from) * k;
+      charge.current =
+        t === 1
+          ? targetCharge
+          : initialCharge + (targetCharge - initialCharge) * k;
+      pose.current = { x, y };
+      drawChip(ctx, logoMark, dark, x, y, opening.current, charge.current);
     };
     const resize = () => {
       const width = Math.max(
@@ -101,7 +118,9 @@ export function Circuit({
       }
       render();
       frame =
-        settled && opening.current === goal ? 0 : requestAnimationFrame(tick);
+        settled && opening.current === goal && charge.current === targetCharge
+          ? 0
+          : requestAnimationFrame(tick);
     }
     function tilt(a: number, b: number) {
       tx = a;
@@ -122,7 +141,8 @@ export function Circuit({
     const reset = () => tilt(0, 0);
     const scene: HTMLElement = orbit.active ? box.closest(".app") : box;
     if (!quiet) {
-      if (opening.current !== goal) tilt(0, 0);
+      if (opening.current !== goal || charge.current !== targetCharge || x || y)
+        tilt(0, 0);
       scene.addEventListener("pointermove", move);
       scene.addEventListener("pointerleave", reset);
       scene.addEventListener("pointercancel", reset);
@@ -134,12 +154,14 @@ export function Circuit({
       scene.removeEventListener("pointerleave", reset);
       scene.removeEventListener("pointercancel", reset);
     };
-  }, [dark, quiet, orbit.active, orbit.pcb]);
+  }, [dark, quiet, orbit.active, orbit.pcb, orbit.closing, orbit.exitAt]);
   return (
     <div
       ref={container}
       className={
-        "circuit" + (quiet ? " quiet" : "") + (pulse ? " powered" : "")
+        "circuit" +
+        (quiet ? " quiet" : "") +
+        (pulse && !orbit.closing ? " powered" : "")
       }
     >
       <svg viewBox="0 0 500 340" aria-hidden="true" fill="none">
@@ -201,13 +223,14 @@ export function Circuit({
         }
         aria-pressed={orbit.active}
         onClick={(e) => {
+          if (orbit.closing) return;
           const el = e.currentTarget;
           const double = !!pending.current;
           window.clearTimeout(pending.current);
           pending.current = 0;
           const activate = (alt: boolean) => {
             pending.current = 0;
-            trigger((n) => n + 1);
+            if (!orbit.active) trigger((n) => n + 1);
             orbit.toggle(el, alt ? (orbit.pcb ? "stars" : "pcb") : undefined);
           };
           if (double || e.detail === 0) activate(double || e.shiftKey);

@@ -339,7 +339,12 @@ function App({ initial }) {
       }
     >
       {orbit.active && (
-        <OrbitSky pcb={orbit.pcb} area={area} still={!!d.noMotion} />
+        <OrbitSky
+          exitAt={orbit.exitAt}
+          pcb={orbit.pcb}
+          area={area}
+          still={!!d.noMotion}
+        />
       )}
       {menu && <div className="veil" onClick={() => H(false)} />}
       <aside>

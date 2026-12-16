@@ -48,11 +48,19 @@ export function drawChip(
   x: number,
   y: number,
   open = 0,
+  charge = 0,
 ) {
-  const { project, c, s, v, h } = camera(x, y, open);
+  // A reversible bank and lift seats the package as its contacts light up.
+  const lift = Math.sin(Math.PI * charge);
+  const { project, c, s, v, h } = camera(
+    x + 1.55 * lift,
+    y + 1.25 * lift,
+    open,
+  );
   const scale = ctx.canvas.width / 500;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, 500, 340);
+  ctx.translate(0, -23 * lift);
   const gradient = (a: Point, b: Point, colors: string[]) => {
     const g = ctx.createLinearGradient(...a, ...b);
     colors.forEach((color, i) =>
@@ -106,7 +114,20 @@ export function drawChip(
         "#ffffff",
         "#b1bac7",
       ]);
-      polygon([...left, ...right.reverse()], paint);
+      const lead = [...left, ...right.reverse()];
+      polygon(lead, paint);
+      if (charge > 0) {
+        const phase = (along + 88) / 176;
+        const bright = Math.max(0, Math.min(1, (charge - 0.7 * phase) * 4));
+        if (bright) {
+          ctx.save();
+          ctx.globalAlpha = bright * (0.42 + 0.52 * lift);
+          ctx.shadowColor = "#45ffcd";
+          ctx.shadowBlur = 9;
+          polygon(lead, "#62ffdb");
+          ctx.restore();
+        }
+      }
       ctx.beginPath();
       for (const p of left) ctx.lineTo(...p);
       ctx.strokeStyle = "#ffffffba";
@@ -208,6 +229,17 @@ export function drawChip(
   gleam.addColorStop(0, dark ? "#9bb9ff22" : "#ffffffa8");
   gleam.addColorStop(1, "#ffffff00");
   face(29, 103, gleam);
+  if (lift > 0.001) {
+    // Sweep in chip coordinates so light follows the projected lid.
+    const sweep = sx + charge * 290 - 145;
+    const beam = ctx.createLinearGradient(sweep - 46, sy, sweep + 46, sy);
+    beam.addColorStop(0, "#1ae4ba00");
+    beam.addColorStop(0.46, "#40ffd957");
+    beam.addColorStop(0.5, "#cbfff9f0");
+    beam.addColorStop(0.535, "#49ffe95a");
+    beam.addColorStop(1, "#64f8da00");
+    face(29, 103, beam);
+  }
   ctx.beginPath();
   ctx.arc(sx - 83, sy - 83, 5, 0, Math.PI * 2);
   ctx.fillStyle = gradient(
@@ -233,5 +265,6 @@ export function drawChip(
     "translate(-50%,-50%) matrix(" +
     [c, s * v, -s, c * v, 0, 0].join(",") +
     ")";
-  mark.style.top = (181 + 44 * open - (29 + 40 * open) * h) / 3.4 + "%";
+  mark.style.top =
+    (181 - 23 * lift + 44 * open - (29 + 40 * open) * h) / 3.4 + "%";
 }

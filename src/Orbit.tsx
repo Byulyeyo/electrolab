@@ -1,4 +1,4 @@
-import { board, gravity } from "./genesis";
+import { board, gravity, shutdownMs } from "./genesis";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import "./orbit.css";
@@ -17,51 +17,82 @@ export function useOrbit(still: boolean, blocked: boolean) {
   const [mode, set] = useState<"stars" | "pcb" | null>(null);
   const active = mode !== null,
     pcb = mode === "pcb";
-  const changing = useRef(false);
+  const [closing, setClosing] = useState(false);
+  const exitAt = useRef(0);
+  const timer = useRef(0);
+  const transition = useRef<ViewTransition | null>(null);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      transition.current?.skipTransition();
+    },
+    [],
+  );
   function toggle(el?: HTMLElement, next?: "stars" | "pcb") {
-    if (changing.current) return;
-    const root = document.documentElement;
-    const r = el?.getBoundingClientRect();
-    const x = r ? r.left + r.width / 2 : innerWidth / 2,
-      y = r ? r.top + r.height / 2 : innerHeight / 2;
-    const flip = () => set(next ?? (active ? null : "stars"));
-    if (!document.startViewTransition || still || matchMedia(reduce).matches) {
-      flip();
-      return;
-    }
-    changing.current = true;
-    root.style.setProperty("--origin", x + "px " + y + "px");
-    root.style.setProperty(
-      "--radius",
-      Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) +
-        "px",
-    );
-    root.dataset.eclipse = active ? "out" : "in";
-    const t = document.startViewTransition(() => flushSync(flip));
-    const finish = () => {
-      changing.current = false;
-      delete root.dataset.eclipse;
-      root.style.removeProperty("--origin");
-      root.style.removeProperty("--radius");
+    if (exitAt.current) return;
+    const target = next ?? (active ? null : "stars");
+    const quiet = () => still || matchMedia(reduce).matches;
+    const flip = () => {
+      exitAt.current = 0;
+      setClosing(false);
+      set(target);
     };
-    t.finished.then(finish, finish);
+    const chip = document.querySelector(".chipSwitch");
+    const box = chip?.getBoundingClientRect();
+    const visible = box && box.bottom > 0 && box.top < innerHeight;
+    function reveal() {
+      if (!document.startViewTransition || quiet()) {
+        flip();
+        return;
+      }
+      const root = document.documentElement;
+      const r = (visible ? chip : el)?.getBoundingClientRect();
+      const x = r ? r.left + r.width / 2 : innerWidth / 2,
+        y = r ? r.top + r.height / 2 : innerHeight / 2;
+      root.style.setProperty("--origin", x + "px " + y + "px");
+      root.style.setProperty(
+        "--radius",
+        Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) +
+          "px",
+      );
+      root.dataset.eclipse = target ? "in" : "out";
+      const t = document.startViewTransition(() => flushSync(flip));
+      transition.current = t;
+      function finish() {
+        if (transition.current !== t) return;
+        transition.current = null;
+        delete root.dataset.eclipse;
+        root.style.removeProperty("--origin");
+        root.style.removeProperty("--radius");
+      }
+      t.finished.then(finish, finish);
+    }
+    transition.current?.skipTransition();
+    // Close the live canvas before the browser freezes the outgoing page.
+    if (active && (visible || pcb) && !quiet()) {
+      exitAt.current = performance.now();
+      setClosing(true);
+      timer.current = window.setTimeout(reveal, shutdownMs + 45);
+    } else reveal();
   }
   useEffect(() => {
     if (!active || blocked) return;
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") set(null);
+      if (e.key === "Escape") toggle();
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [active, blocked]);
-  return { active, toggle, pcb };
+  }, [mode, blocked, still]);
+  return { active, toggle, pcb, closing, exitAt };
 }
 
 export function OrbitSky({
+  exitAt,
   pcb,
   area,
   still,
 }: {
+  exitAt: { current: number };
   pcb: boolean;
   area: keyof typeof colors;
   still: boolean;
@@ -198,7 +229,12 @@ export function OrbitSky({
       } else if (ribbon.current.hasAttribute("d"))
         ribbon.current.removeAttribute("d");
       field?.paint(t, dt);
-      if (pcb) board(ctx, app, cx, cy, w, h, t, quiet, focus);
+      if (pcb) {
+        const remaining = exitAt.current
+          ? Math.max(0, 1 - (time - exitAt.current) / shutdownMs)
+          : 1;
+        board(ctx, app, cx, cy, w, h, t, quiet, focus, remaining);
+      }
       const near: Point[] = [];
       while (ripples.length && t - ripples[0].time > 2) ripples.shift();
       for (
@@ -461,7 +497,7 @@ export function OrbitSky({
       clear();
       cancelAnimationFrame(frame);
     };
-  }, [area, still, pcb]);
+  }, [area, still, pcb, exitAt]);
   return (
     <>
       {!pcb && (

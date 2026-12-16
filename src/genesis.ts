@@ -2,6 +2,7 @@ import { pageLens } from "./lensing";
 import { drawDisk } from "./accretion";
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
+export const shutdownMs = 860;
 export function board(
   g: Pen,
   app: HTMLElement,
@@ -12,9 +13,10 @@ export function board(
   t: number,
   quiet: boolean,
   focus: HTMLElement | null,
+  remaining: number,
 ) {
   g.save();
-  g.globalAlpha = 0.73;
+  g.globalAlpha = 0.73 * Math.min(1, remaining * 4);
   g.strokeStyle = "#56d9bb27";
   g.lineWidth = 0.6;
   g.beginPath();
@@ -49,7 +51,13 @@ export function board(
     path.lineTo(tx, ty);
     const len =
       Math.abs(dx) + Math.abs(dy) - (diag + bevel + last) * (2 - Math.SQRT2);
-    const end = quiet ? len : Math.min(len, Math.max(0, t * 1050 - lane * 13));
+    const travel = Math.max(
+      0,
+      Math.min(1, remaining * 1.25 - (lane % 6) * 0.045),
+    );
+    const end = quiet
+      ? len
+      : Math.min(len * travel, Math.max(0, (t - 0.19) * 1050 - lane * 13));
     if (!end) return;
     const gold = lane % 5 === 1;
     g.lineWidth = hot ? 2 : 1.1;
@@ -58,6 +66,17 @@ export function board(
     g.strokeStyle = hot ? "#69fff6aa" : gold ? "#ffbd6655" : "#37ffd04d";
     g.stroke(path);
     g.setLineDash([]);
+    if (end < len) {
+      // A bright moving tip follows the last powered section on each trace.
+      const head = Math.min(24, end);
+      g.setLineDash([head, len + 1]);
+      g.lineDashOffset = head - end;
+      g.strokeStyle = gold ? "#ffdf91" : "#95ffe8";
+      g.lineWidth = 2;
+      g.stroke(path);
+      g.setLineDash([]);
+      g.lineDashOffset = 0;
+    }
     if (end >= len) {
       g.beginPath();
       g.arc(tx, ty, hot ? 6 : 3, 0, tau);
@@ -67,7 +86,8 @@ export function board(
       g.fill();
       if (!quiet) {
         g.setLineDash([hot ? 58 : 21, hot ? 158 : 430]);
-        g.lineDashOffset = -t * (hot ? 510 : 185) - lane * 65;
+        g.lineDashOffset =
+          (remaining < 1 ? 1 : -1) * t * (hot ? 510 : 185) - lane * 65;
         g.strokeStyle = hot ? "#ffffff" : gold ? "#ffce85" : "#75ffdf";
         g.shadowColor = g.strokeStyle;
         g.shadowBlur = 7;
