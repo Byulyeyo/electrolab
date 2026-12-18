@@ -205,6 +205,7 @@ export function gravity(
   const lens = pageLens(canvas);
   let id = -1,
     timer = 0,
+    warmTimer = 0,
     held = false,
     x = 0,
     y = 0,
@@ -237,6 +238,7 @@ export function gravity(
   function end(e?: PointerEvent) {
     if (e && e.pointerId !== id) return;
     window.clearTimeout(timer);
+    window.clearTimeout(warmTimer);
     id = -1;
     if (held && !disabled()) release(x, y);
     held = false;
@@ -274,6 +276,7 @@ export function gravity(
     id = e.pointerId;
     tx = e.clientX;
     ty = e.clientY;
+    warmTimer = window.setTimeout(lens.warm, 210);
     timer = window.setTimeout(() => {
       if (!force) {
         x = tx;
@@ -300,16 +303,19 @@ export function gravity(
       clearImage();
       return;
     }
+    if (held && force > 0.999) force = 1;
     lens.draw(x, y, force);
-    canvas.style.left = x + "px";
-    canvas.style.top = y + "px";
+    canvas.style.transform =
+      "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
     drawDisk(g, t, force, vx, vy, lagX, lagY);
   }
   function bend(px: number, py: number, t: number) {
     const a = px - x,
       b = py - y,
-      d = Math.hypot(a, b);
-    const pull = force * Math.max(0, 1 - d / 520) ** 2;
+      d2 = a * a + b * b;
+    if (d2 >= 520 * 520) return [px, py];
+    const d = Math.sqrt(d2);
+    const pull = force * (1 - d / 520) ** 2;
     const theta = Math.atan2(b, a) + pull * (3 + Math.sin(t * 2));
     const z = d * (1 - 0.84 * pull);
     return [

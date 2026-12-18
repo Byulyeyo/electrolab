@@ -85,7 +85,7 @@ html[data-eclipse="out"]::view-transition-old(root) {
 .orbit header,
 .orbit aside {
   background: linear-gradient(120deg, #080f23d9, #0a112b80);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(7px);
   border-color: var(--line);
 }
 .orbit header {
@@ -167,7 +167,7 @@ html[data-eclipse="out"]::view-transition-old(root) {
     0 20px 55px #0003,
     inset 0 1px #d2eaff17;
   padding: 0 20px 12px;
-  backdrop-filter: blur(9px);
+  backdrop-filter: blur(4px);
 }
 .orbit .personal {
   column-gap: 18px;
@@ -309,7 +309,20 @@ html[data-eclipse="out"]::view-transition-old(root) {
     padding: 6px;
   }
 }
+.gravityPatch {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 89;
+  backdrop-filter: url(#orbit-bend);
+  mask-image: radial-gradient(circle closest-side, black 89%, transparent 99%);
+  will-change: transform;
+}
 .gravityLens {
+  top: 0;
+  left: 0;
+  will-change: transform;
   position: fixed;
   pointer-events: none;
   transform: translate(-50%, -50%);

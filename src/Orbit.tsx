@@ -180,14 +180,19 @@ export function OrbitSky({
     }
     function render(time: number) {
       frame = 0;
-      const dt = Math.min(50, time - stamp);
-      if (!quiet && dt < 1000 / (w < 700 ? 30 : 48)) {
+      if (!quiet && !pcb && document.querySelector("dialog.microView[open]")) {
+        frame = requestAnimationFrame(render);
+        return;
+      }
+      const dt = Math.min(100, time - stamp);
+      if (!quiet && dt < 1000 / (w < 700 ? 30 : 60) - 1) {
         frame = requestAnimationFrame(render);
         return;
       }
       stamp = time;
       if (!quiet) clock += dt * 0.001;
       const t = clock;
+      const scroll = scrollY;
       const chip = app.querySelector(".chipSwitch")?.getBoundingClientRect();
       const panel = app.querySelector(".previewHead")?.getBoundingClientRect();
       const cx = chip ? chip.left + chip.width / 2 : w * 0.84,
@@ -254,7 +259,7 @@ export function OrbitSky({
           (a.y * h +
             h +
             dy * z * 52 -
-            ((scrollY * z * 0.16) % h) +
+            ((scroll * z * 0.16) % h) +
             Math.sin(t * 0.22 + a.phase) * 16) %
           h;
         let flash = 0;
@@ -312,11 +317,12 @@ export function OrbitSky({
       // bends the entire fabric, while scroll moves its horizon with the hero.
       if (!pcb && horizon > -180) {
         const span = Math.min(155, h * 0.17, w * 0.15);
+        const samples = field?.force ? 72 : 96;
         for (let j = 0; j < 29; j++) {
           const f = j / 28;
           ctx.beginPath();
-          for (let i = 0; i <= 118; i++) {
-            const u = i / 118,
+          for (let i = 0; i <= samples; i++) {
+            const u = i / samples,
               x = u * w;
             const v = u * 8.7 + t * 0.42 + dx;
             const bend = Math.exp(-(((x - pointer.x) / 175) ** 2));
@@ -412,7 +418,7 @@ export function OrbitSky({
       const ratio = Math.min(
         devicePixelRatio,
         1.5,
-        Math.sqrt(3000000 / (w * h)),
+        Math.sqrt(1750000 / (w * h)),
       );
       canvas.width = w * ratio;
       canvas.height = h * ratio;
@@ -509,8 +515,8 @@ export function OrbitSky({
         <canvas
           hidden
           ref={lens}
-          width="800"
-          height="800"
+          width="560"
+          height="560"
           className="gravityLens"
           aria-hidden="true"
         />

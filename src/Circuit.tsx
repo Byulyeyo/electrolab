@@ -159,6 +159,7 @@ export function Circuit({
       }
     }
     function move(e: PointerEvent) {
+      if (orbit.active && !orbit.pcb && e.buttons) return;
       const r = box.getBoundingClientRect();
       const limit = (n: number) => Math.max(-1, Math.min(1, n));
       tilt(

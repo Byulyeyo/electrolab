@@ -10,11 +10,12 @@ export function drawDisk(
   lagY: number,
 ) {
   const tau = Math.PI * 2;
-  const scale = force * 65;
+  const size = g.canvas.width;
+  const scale = (force * 65 * size) / 800;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, 800, 800);
+  g.clearRect(0, 0, size, size);
   g.save();
-  g.translate(400, 400);
+  g.translate(size / 2, size / 2);
   g.scale(scale, scale);
   const norm = Math.hypot(510, vx, vy),
     dx = vx / norm,
@@ -100,13 +101,13 @@ export function drawDisk(
       g.lineWidth = 0.012;
       g.stroke();
     }
-    for (let i = 0; i < 104; i++) {
-      const k = (i + 0.5) / 104;
+    for (let i = 0; i < 42; i++) {
+      const k = (i + 0.5) / 42;
       const phase = (t * 4.5) / (1 + 3 * k * k) ** 1.5 + 12 * k;
-      const opacity = (1 - k) ** 1.4;
+      const opacity = (104 / 42) * (1 - k) ** 1.4;
       const start = side < 0 ? Math.PI : 0;
       g.strokeStyle = light;
-      arc(k, side, phase, start, Math.PI, 46);
+      arc(k, side, phase, start, Math.PI, 38);
       g.lineWidth = 0.065 + 0.048 * k;
       g.globalAlpha = 0.053 * opacity;
       g.stroke();
@@ -115,9 +116,9 @@ export function drawDisk(
       g.stroke();
       const pos = (phase + i * 2.39996) % Math.PI;
       const streak = Math.min(0.43, pos, Math.PI - pos);
-      arc(k, side, phase, start + pos - streak, streak * 2, 12);
+      arc(k, side, phase, start + pos - streak, streak * 2, 8);
       g.lineWidth = i % 4 ? 0.009 : 0.021;
-      g.globalAlpha = 0.65 * opacity * Math.sin(pos);
+      g.globalAlpha = 0.39 * opacity * Math.sin(pos);
       g.strokeStyle = i % 3 ? "#ff8436" : "#fff9dd";
       g.stroke();
     }
@@ -126,7 +127,7 @@ export function drawDisk(
   const speed = Math.hypot(tailX, tailY);
   if (speed > 0.01) {
     g.rotate(Math.atan2(-tailY, -tailX));
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 76; i++) {
       const q = (i * 0.618 + t * 0.34) % 1,
         a = i * 1.731 + 0.35 * Math.sin(i * 15.14);
       const x = 1.14 + q * 4.2,
