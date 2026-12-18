@@ -222,15 +222,16 @@ export function microscope(logo: HTMLCanvasElement) {
     t: number,
     ox: number,
     oy: number,
-    source: DOMRect,
+    chip: HTMLCanvasElement,
   ) {
+    const source = chip.getBoundingClientRect();
     const { g, w, h } = view;
     g.clearRect(0, 0, w, h);
     const enter = smooth(p),
       end = smooth((p - 3.65) / 1.32);
     const unit = Math.min(w * 0.84, h * 0.68);
     const x = mix(source.left + source.width * 0.5, w * 0.5, enter),
-      y = mix(source.top + source.height * 0.48, h * 0.45, enter);
+      y = mix(source.top + source.height * 0.36, h * 0.45, enter);
     g.save();
     g.globalAlpha = smooth(p * 2.3);
     g.fillStyle = "#020615";
@@ -244,19 +245,28 @@ export function microscope(logo: HTMLCanvasElement) {
       g.fillStyle = "#7ccaff55";
       g.fillRect(sx + ox * 14, sy + oy * 14, 1, 1);
     }
-    const yaw = (0.68 - 0.21 * p + ox * 0.18 * enter) * (1 - end);
-    const pitch = mix(
-      0.52,
-      0.93 + 0.22 * Math.sin(p * 1.32) + oy * 0.15,
-      enter,
-    );
+    const yaw = (0.68 - 0.12 * p + ox * 0.035 * enter) * (1 - end);
+    const pitch =
+      mix(0.52, 1.17 + 0.06 * oy, enter) +
+      end * (Math.PI / 2 - 1.17 - 0.06 * oy);
     const v = Math.sin(pitch),
       z = Math.cos(pitch),
       c = Math.cos(yaw),
       s = Math.sin(yaw);
-    const scale =
-      mix(source.width / 500, unit / 183, enter) *
-      Math.pow(2.85, Math.max(0, p - 1));
+    const magnification = 4 ** Math.max(0, p - 1);
+    const base = source.width / 500;
+    const scale = base * Math.pow(unit / 183 / base, enter) * magnification;
+    if (p < 1) {
+      g.globalAlpha = 1 - smooth((p - 0.45) / 0.55);
+      g.drawImage(
+        chip,
+        x - 250 * scale,
+        y - 122.4 * scale,
+        500 * scale,
+        340 * scale,
+      );
+    }
+    g.globalAlpha = smooth(p * 2);
     // Every layer uses the same 3D camera, including the raised wires and vias.
     function project(a: number, b: number, height: number): Pt {
       return [
@@ -309,19 +319,15 @@ export function microscope(logo: HTMLCanvasElement) {
       fill(paint, A, B, C, D);
       line(g, "#affaff90", 0.8, A, B, C, D, A);
     }
-    if (p < 3.12) {
-      g.globalAlpha = smooth(p * 3) * (1 - smooth((p - 2.18) / 0.9));
+    if (Math.hypot(w, h) * 0.82 > 13 * v * scale) {
       box(-56, -56, 112, 112, -6, 0, "#071936");
       plane(0, () => {
         g.drawImage(die, -55, -55, 110, 110);
         g.strokeStyle = "#8dffff";
         g.lineWidth = 0.35;
         g.strokeRect(-55, -55, 110, 110);
-        g.globalAlpha *= 1 - smooth((p - 0.52) * 1.65);
-        g.drawImage(logo, -30, -30, 60, 60);
       });
-      if (p < 2.16) {
-        g.globalAlpha = smooth(p * 3) * (1 - smooth((p - 1.36) / 0.8));
+      if (Math.hypot(w, h) * 0.82 > 45 * v * scale) {
         for (let side = 0; side < 4; side++)
           for (let i = 0; i < 12; i++) {
             const a = (i - 5.5) * 8.45;
@@ -330,7 +336,7 @@ export function microscope(logo: HTMLCanvasElement) {
                 v = [0, 1, 0, -1][side];
               return project(r * u - k * v, r * v + k * u, l);
             };
-            const A = at(113, a * 1.6, -20),
+            const A = at(101, a * 1.895, -48),
               B = at(52, a, 0),
               Q = at(86, a * 1.18, 35);
             const wire = g.createLinearGradient(...A, ...B);
@@ -358,125 +364,144 @@ export function microscope(logo: HTMLCanvasElement) {
           }
       }
     }
-    if (p > 1.42 && p < 3.87) {
-      g.globalAlpha =
-        smooth((p - 1.78) * 1.42) * (1 - smooth((p - 3.1) / 0.77));
-      for (let level = 0; level < 3; level++) {
-        const depth = level * 2.35 - 2.35 + Math.max(0, p - 3) * level * 6;
-        plane(depth, () => {
-          if (level === 1) g.rotate(Math.PI / 2);
-          for (let i = -13; i <= 13; i++) {
-            const a = i * 3.15,
-              offset = (i % 3) * 2.15;
-            const points: Pt[] = [
-              [-51, a],
-              [-20 + offset, a],
-              [-15 + offset, a - 5],
-              [16, a - 5],
-              [20, a - 1],
-              [51, a - 1],
+    // Fixed die coordinates. Each smaller feature is already in the preceding
+    // view. Only cull geometry once it is offscreen or below pixel size.
+    const radius = (Math.hypot(w, h) * 0.82) / (v * scale);
+    plane(0, () => {
+      const frame = (size: number, fill: string, stroke: string) => {
+        g.fillStyle = fill;
+        g.fillRect(-size, -size, 2 * size, 2 * size);
+        g.strokeStyle = stroke;
+        g.lineWidth = size * 0.014;
+        g.strokeRect(-size, -size, 2 * size, 2 * size);
+      };
+      if (radius > 2.4) {
+        frame(14, "#061122", "#79cbd6");
+        // Buses fold around the central logic block. Pulses use the path itself.
+        for (let side = 0; side < 4; side++) {
+          for (let i = 0; i < 24; i++) {
+            const d = 2.9 + i * 0.411;
+            const color = ["#d28d4a", "#6cd1cd", "#8594df", "#c5a876"][
+              Math.floor(i / 6)
             ];
-            const color = ["#a482ff", "#4bf7ff", "#ffc67c"][level];
-            line(g, "#061021", 2, ...points);
-            line(g, color, 1.05, ...points);
-            line(g, "#ffffffac", 0.18, ...points);
-            const q = (((t * 0.23 + i * 0.23 + level) % 1) + 1) % 1;
-            g.fillStyle = "#fff";
-            g.fillRect(-6 + q * 17, a - 5.36, 1.8, 0.72);
+            const track: Pt[] = [
+              [-13.8, -d],
+              [-d - 1.1, -d],
+              [-d, -d - 1.1],
+              [-d, -13.8],
+            ];
+            line(g, "#152b40", 0.36, ...track);
+            line(g, color, 0.215, ...track);
+            line(g, "#fffeea88", 0.052, ...track);
+            g.setLineDash([0.47, 32]);
+            g.lineDashOffset = -(t * 5 + i * 5.6 + side * 4) % 32;
+            line(g, "#ecffff", 0.16, ...track);
+            g.setLineDash([]);
+            const a = -d - 1.3;
+            g.fillStyle = "#ffd593";
+            g.fillRect(a - 0.14, -d - 0.14, 0.28, 0.28);
           }
-        });
-        for (let j = -4; j <= 4; j++)
-          for (let i = -4; i <= 4; i++) {
-            const a = 5 - j * 6.3,
-              b = i * 6.3 - 5;
-            if (!level || a < -10 || a > 15 || -b < -10 || -b > 15) continue;
-            if ((i + j + level) % 3) continue;
-            box(
-              a - 0.65,
-              b - 0.65,
-              1.3,
-              1.3,
-              depth - 2.35,
-              depth + 0.35,
-              "#ffdf96",
+          for (let i = -5; i <= 5; i++) {
+            const a = i * 0.43;
+            line(
+              g,
+              i % 2 ? "#638798" : "#e7ac68",
+              0.16,
+              [a, -13.8],
+              [a, -2.41],
             );
+            for (let j = 0; j < 8; j++) {
+              g.fillStyle = "#142335";
+              g.fillRect(a - 0.17, -3.4 - j * 1.32, 0.34, 0.7);
+              g.fillStyle = "#92dbe5";
+              g.fillRect(a - 0.08, -3.2 - j * 1.32, 0.16, 0.16);
+            }
+          }
+          g.rotate(Math.PI / 2);
+        }
+      }
+      if (radius > 0.42) {
+        frame(2.52, "#041321", "#f5c781");
+        // Repeated gate cells, with a lithographic mark at the center.
+        for (let j = -2; j <= 2; j++)
+          for (let i = -2; i <= 2; i++) {
+            if (!i && !j) continue;
+            if (Math.abs(i) > radius + 0.55 || Math.abs(j) > radius + 0.55)
+              continue;
+            g.save();
+            g.translate(i, j);
+            frame(0.47, "#102b40", "#30617a");
+            for (const y of [-0.35, -0.14, 0.07, 0.28]) {
+              g.fillStyle = "#236876";
+              g.fillRect(-0.38, y, 0.76, 0.103);
+              g.fillStyle = "#64dbc9";
+              g.fillRect(-0.38, y, 0.76, 0.032);
+            }
+            for (const x of [-0.41, 0.23]) {
+              const metal = g.createLinearGradient(x, 0, x + 0.18, 0);
+              metal.addColorStop(0, "#934427");
+              metal.addColorStop(0.25, "#ffdc90");
+              metal.addColorStop(1, "#aa6235");
+              g.fillStyle = metal;
+              g.fillRect(x, -0.4, 0.18, 0.8);
+              for (const y of [-0.33, -0.12, 0.09, 0.3]) {
+                g.fillStyle = "#733c28";
+                g.fillRect(x + 0.048, y, 0.08, 0.07);
+              }
+            }
+            g.fillStyle = "#5353ad";
+            g.fillRect(-0.105, -0.45, 0.21, 0.9);
+            g.fillStyle = "#b0bdff";
+            g.fillRect(-0.084, -0.44, 0.168, 0.865);
+            glow(g, 0, 0.31 * Math.sin(t * 2 + i + j), 0.19, "#bbfdffbb");
+            g.restore();
           }
       }
-    }
-    if (p > 2.86 && p < 4.93) {
-      g.globalAlpha =
-        smooth((p - 2.86) / 0.83) * (1 - smooth((p - 4.16) / 0.75));
-      for (let j = -4; j <= 4; j++)
-        for (let i = -4; i <= 4; i++) {
-          const [cx, cy] = project(i * 5.25, j * 4, 0);
-          if (
-            cx < -4 * scale ||
-            cx > w + 4 * scale ||
-            cy < -5 * scale ||
-            cy > h + 5 * scale
-          )
-            continue;
-          const a = i * 5.25 - 2.4,
-            b = j * 4 - 1.65;
-          box(a, b, 4.8, 3.3, -1.3, -0.32, "#12365a");
-          for (let k = 0; k < 3; k++)
-            box(
-              a + 0.65,
-              b + 0.5 + k * 0.87,
-              3.48,
-              0.33,
-              -0.32,
-              0.53,
-              "#41ebd4",
-            );
-          for (const u of [0.28, 3.56])
-            box(a + u, b + 0.24, 1, 2.74, 0.52, 0.92, "#d59754");
-          box(a + 1.92, b + 0.1, 0.91, 3.07, -0.28, 1.39, "#938dff");
-          box(a + 2.1, b + 0.29, 0.55, 2.68, 1.39, 1.44, "#dfceff");
-          const lit = (Math.cos(t * 2.3 + i - j * 1.85) + 1) * 0.5;
-          glow(
+      frame(0.464, "#041128", "#9abbd7");
+      g.save();
+      g.beginPath();
+      g.rect(-0.46, -0.46, 0.92, 0.92);
+      g.clip();
+      g.scale(0.00575, 0.00575);
+      const detail = smooth((scale - 28) / 120);
+      if (detail < 1) {
+        g.save();
+        g.globalAlpha *= 1 - detail;
+        g.drawImage(logo, -78, -78, 156, 156);
+        g.restore();
+      }
+      if (detail > 0) {
+        g.globalAlpha *= detail;
+        for (const { x: a, y: b, end } of runs) {
+          line(
             g,
-            ...project(a + 2.38, b + 1.6, 1.5),
-            scale * 0.88,
-            "#79e8ff" + Math.floor(40 + lit * 135).toString(16),
+            "#62cdfc43",
+            0.15,
+            [-90, b - 12],
+            [a - 16, b - 12],
+            [a - 4, b],
+            [end + 4, b],
+            [end + 16, b + 12],
+            [90, b + 12],
+          );
+          line(g, b % 7 ? "#76e6ff" : "#d6ffff", 0.8, [a, b], [end, b]);
+          const q = (t * 0.38 + b * 0.043 + 10) % 1;
+          line(
+            g,
+            "#fff",
+            0.83,
+            [a + q * (end - a), b],
+            [Math.min(end, a + q * (end - a) + 2), b],
           );
         }
-    }
-    if (p > 3.92) {
-      const f = smooth((p - 3.92) / 1.03);
-      g.translate(x, y);
-      g.scale(unit / 119, unit / 119);
-      g.globalAlpha = f;
-      for (const { x: a, y: b, end } of runs) {
-        const k = clamp(f * 2 - (b + 78) / 156);
-        const travel = 16 * (1 - k);
-        const color = b % 7 ? "#8cffff" : "#e5faff";
-        line(
-          g,
-          "#62cdfc38",
-          0.12,
-          [a - 180, b - 20],
-          [a - 26, b - 20],
-          [a - 6, b],
-          [end + 6, b],
-          [end + 24, b + 18],
-          [end + 180, b + 18],
-        );
-        line(g, color, 0.84, [a - travel, b], [mix(a, end, k) - travel, b]);
-        const q = (t * 0.38 + b * 0.043 + 10) % 1;
-        line(
-          g,
-          "#fff",
-          0.84,
-          [a + q * (end - a) - travel, b],
-          [Math.min(end, a + q * (end - a) + 2) - travel, b],
-        );
+        g.globalAlpha *= 0.28;
+        g.shadowColor = "#14dfff";
+        g.shadowBlur = 20;
+        g.drawImage(logo, -78, -78, 156, 156);
       }
-      g.globalAlpha = f * 0.28;
-      g.shadowColor = "#14dfff";
-      g.shadowBlur = 20;
-      g.drawImage(logo, -78, -78, 156, 156);
-    }
+      g.restore();
+    });
     g.restore();
+    return magnification;
   };
 }

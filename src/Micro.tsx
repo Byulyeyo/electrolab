@@ -7,9 +7,9 @@ import "./micro.css";
 
 const stages = [
   [1, "金线键合", "金线跨过封装，将引脚接到裸片边缘的焊盘。"],
-  [1.72, "硅片分区", "放大裸片，观察规则的阵列和分布其间的逻辑区。"],
-  [2.82, "多层互连", "信号沿金属走线传递，通过通孔跨越不同层。"],
-  [3.87, "晶体管阵列", "继续下潜，重复排列的栅极逐渐显现。"],
+  [2, "硅片分区", "放大裸片，观察规则的阵列和分布其间的逻辑区。"],
+  [3, "多层互连", "信号沿金属走线传递，通过通孔跨越不同层。"],
+  [4, "晶体管阵列", "继续下潜，重复排列的栅极逐渐显现。"],
   [5, siteName + " 印记", "光沿线路汇聚，在硅片深处点亮专属印记。"],
 ] as const;
 const key = "chip.boot.day";
@@ -40,14 +40,17 @@ export default function Micro({
   const [scene, show] = useState<Scene>(() =>
     !quiet && !active && due() ? "boot" : null,
   );
+  const [atEnd, setAtEnd] = useState(false);
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
+  const readout = useRef<HTMLOutputElement>(null);
   const seek = useRef<(n: number) => void>(() => {});
   function open() {
     clearTimeout(pending.current);
     pending.current = 0;
     setIndex(0);
+    setAtEnd(false);
     show("micro");
   }
   useLayoutEffect(() => {
@@ -98,6 +101,7 @@ export default function Micro({
       ty = 0,
       x = 0,
       y = 0,
+      atMax = false,
       revealed = false;
     const start = performance.now();
     let prev = start;
@@ -135,9 +139,11 @@ export default function Micro({
             );
         }
       } else {
-        const k = quiet ? 1 : 1 - Math.exp(-Math.min(80, now - prev) / 155);
+        const dt = Math.min(80, Math.max(0, now - prev));
+        const k = quiet ? 1 : 1 - Math.exp(-dt / 90);
         prev = now;
-        depth += (target - depth) * k;
+        const limit = quiet ? 5 : dt * (target === 0 ? 0.004 : 0.0029);
+        depth += Math.max(-limit, Math.min(limit, (target - depth) * k));
         if (Math.abs(depth - target) < 0.006) depth = target;
         if (depth === 0 && target === 0) {
           show(null);
@@ -145,38 +151,86 @@ export default function Micro({
         }
         x += (tx - x) * k;
         y += (ty - y) * k;
-        draw(view, depth, quiet ? 0 : time, x, y, src.getBoundingClientRect());
+        const zoom = draw(view, depth, quiet ? 0 : time, x, y, src);
+        const report = zoom.toFixed(zoom < 10 ? 2 : 1) + "×";
+        if (readout.current && readout.current.textContent !== report)
+          readout.current.textContent = report;
+        if (atMax !== (depth === 5)) {
+          atMax = depth === 5;
+          setAtEnd(atMax);
+        }
+        const current = Math.max(0, Math.round(depth) - 1);
+        if (current !== level) {
+          level = current;
+          setIndex(level);
+        }
       }
       if (!quiet) request();
     }
     function go(n: number) {
       if (boot || !target) return;
-      level = Math.max(-1, Math.min(4, n));
-      target = stages[level]?.[0] ?? 0;
-      setIndex(Math.max(0, level));
+      target = stages[Math.min(4, n)]?.[0] ?? 0;
       request();
     }
     seek.current = go;
-    let last = 0,
-      delta = 0;
+    function zoomBy(delta: number) {
+      if (boot || !target) return;
+      target = Math.max(1, Math.min(5, target + delta));
+      request();
+    }
     function wheel(e: WheelEvent) {
       if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
-      if (performance.now() - last < 240) return;
-      delta += e.deltaY;
-      if (Math.abs(delta) >= 28) {
-        go(level - Math.sign(delta));
-        delta = 0;
-        last = performance.now();
+      const pixels =
+        e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? view.h : 1);
+      if (target === 1 && depth === 1 && pixels > 12) go(-1);
+      else zoomBy(-pixels / 420);
+    }
+    const pointers = new Map<number, number[]>();
+    let lastSpan = 0,
+      exitDrag = 0;
+    function down(e: PointerEvent) {
+      if (e.target !== c || boot) return;
+      c.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      lastSpan = 0;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        lastSpan = Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
       }
+      exitDrag = 0;
+    }
+    function up(e: PointerEvent) {
+      if (!pointers.delete(e.pointerId)) return;
+      if (e.type === "pointerup" && exitDrag > 70 && !pointers.size) go(-1);
+      lastSpan = 0;
+      exitDrag = 0;
     }
     function move(e: PointerEvent) {
+      const prevPoint = pointers.get(e.pointerId);
+      if (prevPoint) {
+        pointers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          const span = Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
+          if (lastSpan) zoomBy(Math.log(span / lastSpan) / Math.log(4));
+          lastSpan = span;
+        } else if (pointers.size === 1) {
+          const dy = e.clientY - prevPoint[1];
+          exitDrag = target === 1 ? Math.max(0, exitDrag + dy) : 0;
+          zoomBy(-dy / Math.min(240, view.h * 0.21));
+        }
+        return;
+      }
       if (!quiet && e.pointerType === "mouse") {
         tx = clamp(e.clientX / view.w) * 2 - 1;
         ty = clamp(e.clientY / view.h) * 2 - 1;
       }
     }
     el.addEventListener("pointermove", move);
+    c.addEventListener("pointerdown", down);
+    c.addEventListener("pointerup", up);
+    c.addEventListener("pointercancel", up);
     function resize() {
       view = fit(c);
       request();
@@ -187,13 +241,16 @@ export default function Micro({
     return () => {
       cancelAnimationFrame(frame);
       el.removeEventListener("pointermove", move);
+      c.removeEventListener("pointerdown", down);
+      c.removeEventListener("pointerup", up);
+      c.removeEventListener("pointercancel", up);
       img?.removeEventListener("load", loaded);
       el.removeEventListener("wheel", wheel);
       window.removeEventListener("resize", resize);
       el.close();
     };
   }, [scene, quiet, active, stars]);
-  const touch = useRef<number>(null);
+
   const boot = scene === "boot";
   return (
     <>
@@ -235,29 +292,16 @@ export default function Micro({
               e.preventDefault();
             }}
           >
-            <canvas
-              ref={canvas}
-              aria-hidden="true"
-              onPointerDown={(e) => {
-                touch.current = e.clientY;
-                e.currentTarget.setPointerCapture(e.pointerId);
-              }}
-              onPointerUp={(e) => {
-                if (
-                  touch.current !== null &&
-                  Math.abs(touch.current - e.clientY) > 28
-                )
-                  seek.current(index + Math.sign(touch.current - e.clientY));
-                touch.current = null;
-              }}
-            />
+            <canvas ref={canvas} aria-hidden="true" />
             {boot ? (
               <button className="microClose" onClick={() => show(null)}>
                 跳过
               </button>
             ) : (
               <>
-                <div className="microHead">芯片微观世界　/　结构示意</div>
+                <div className="microHead">
+                  结构示意　/　<output ref={readout}>1.00×</output>
+                </div>
                 <button
                   className="microClose"
                   aria-label="退出微观世界"
@@ -290,13 +334,13 @@ export default function Micro({
                     ))}
                     <button
                       aria-label="下一层"
-                      disabled={index === 4}
+                      disabled={atEnd}
                       onClick={() => seek.current(index + 1)}
                     >
                       <ChevronRight />
                     </button>
                   </div>
-                  <span>向上滚动或上滑深入 · 反向返回</span>
+                  <span>滚轮、拖动或双指缩放 · 反向返回</span>
                 </div>
               </>
             )}

@@ -166,3 +166,14 @@ dialog.microView {
     top: 6px;
   }
 }
+.microHead output {
+  font: 600 1rem monospace;
+  color: #9dffff;
+  letter-spacing: 0;
+}
+.microView.micro canvas {
+  cursor: ns-resize;
+}
+.microInfo span {
+  font-size: 0.75rem;
+}
