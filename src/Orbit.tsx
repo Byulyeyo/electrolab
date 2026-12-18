@@ -133,6 +133,7 @@ export function OrbitSky({
           },
           () => quiet,
         );
+    const waveLift = new Float32Array(97);
     const stars = Array.from({ length: 960 }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -185,10 +186,7 @@ export function OrbitSky({
         return;
       }
       const dt = Math.min(100, time - stamp);
-      if (!quiet && dt < 1000 / (w < 700 ? 30 : 60) - 1) {
-        frame = requestAnimationFrame(render);
-        return;
-      }
+      // Follow display vsync. All motion is time-based, including on 120/144 Hz panels.
       stamp = time;
       if (!quiet) clock += dt * 0.001;
       const t = clock;
@@ -318,6 +316,12 @@ export function OrbitSky({
       if (!pcb && horizon > -180) {
         const span = Math.min(155, h * 0.17, w * 0.15);
         const samples = field?.force ? 72 : 96;
+        const peak = quiet
+          ? 0
+          : Math.max(-68, Math.min(68, (pointer.y - horizon) * 0.32));
+        for (let i = 0; i <= samples; i++)
+          waveLift[i] =
+            peak * Math.exp(-((((i * w) / samples - pointer.x) / 175) ** 2));
         for (let j = 0; j < 29; j++) {
           const f = j / 28;
           ctx.beginPath();
@@ -325,11 +329,7 @@ export function OrbitSky({
             const u = i / samples,
               x = u * w;
             const v = u * 8.7 + t * 0.42 + dx;
-            const bend = Math.exp(-(((x - pointer.x) / 175) ** 2));
-            const lift = quiet
-              ? 0
-              : bend *
-                Math.max(-68, Math.min(68, (pointer.y - horizon) * 0.32));
+            const lift = waveLift[i];
             const y =
               horizon +
               span *
@@ -515,8 +515,8 @@ export function OrbitSky({
         <canvas
           hidden
           ref={lens}
-          width="560"
-          height="560"
+          width="480"
+          height="480"
           className="gravityLens"
           aria-hidden="true"
         />

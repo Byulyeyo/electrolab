@@ -62,14 +62,13 @@ export function board(
     g.strokeStyle = gold ? "#e1a75e38" : "#59ddc62b";
     g.stroke(path);
     if (!end) return;
-    g.setLineDash([end, len + 1]);
+    if (end < len) g.setLineDash([end, len + 1]);
     g.strokeStyle = hot ? "#79ffefbc" : gold ? "#efb06466" : "#38dfb951";
     g.stroke(path);
     g.setLineDash([]);
     if (end < len) {
       const head = Math.min(end, Math.max(8, Math.min(58, len * 0.16)));
-      g.shadowColor = color;
-      g.shadowBlur = 8;
+
       for (const width of [head, Math.min(7, head)]) {
         g.setLineDash([width, len + 1]);
         // On shutdown the white leading edge faces the contact, not the via.
@@ -78,7 +77,6 @@ export function board(
         g.lineWidth = width === head ? 2 : 3;
         g.stroke(path);
       }
-      g.shadowBlur = 0;
     } else {
       g.beginPath();
       g.arc(...prev, hot ? 5 : 2.6, 0, tau);
@@ -90,10 +88,12 @@ export function board(
         g.setLineDash([hot ? 52 : 18, hot ? 165 : 500]);
         g.lineDashOffset = -t * (hot ? 510 : 185) - lane * 65;
         g.strokeStyle = hot ? "#fff" : color;
-        g.shadowColor = color;
-        g.shadowBlur = 5;
+        g.save();
+        g.globalAlpha *= 0.2;
+        g.lineWidth += 4;
         g.stroke(path);
-        g.shadowBlur = 0;
+        g.restore();
+        g.stroke(path);
       }
     }
     g.setLineDash([]);

@@ -118,7 +118,10 @@ export function bootFrame(
       grad.addColorStop(1, "#279cff00");
       g.strokeStyle = grad;
       g.lineWidth = 1.45;
-      g.stroke(new Path2D("M" + path.join(" L")));
+      // Reuse the line geometry without parsing SVG strings on every frame.
+      g.beginPath();
+      for (const vertex of path) g.lineTo(...vertex);
+      g.stroke();
       g.restore();
       glow(g, end, yy, 8, "#65faff");
     }
@@ -128,7 +131,8 @@ export function bootFrame(
   const stage = smooth((t - 0.5) / 0.29);
   const size = mix(unit * 1.75, r.width, land);
   g.globalAlpha = stage * (1 - fade);
-  g.drawImage(chip, x - size / 2, y - size * 0.34, size, size * 0.68);
+  if (stage > 0)
+    g.drawImage(chip, x - size / 2, y - size * 0.34, size, size * 0.68);
   g.save();
   g.translate(x, y - size * 0.02 * stage);
   g.scale(1, 1 - 0.29 * stage);
@@ -224,14 +228,18 @@ export function microscope(logo: HTMLCanvasElement) {
     oy: number,
     chip: HTMLCanvasElement,
   ) {
-    const source = chip.getBoundingClientRect();
+    const source = p < 1 ? chip.getBoundingClientRect() : null;
     const { g, w, h } = view;
     g.clearRect(0, 0, w, h);
     const enter = smooth(p),
       end = smooth((p - 3.65) / 1.32);
     const unit = Math.min(w * 0.84, h * 0.68);
-    const x = mix(source.left + source.width * 0.5, w * 0.5, enter),
-      y = mix(source.top + source.height * 0.36, h * 0.45, enter);
+    const x = source
+        ? mix(source.left + source.width * 0.5, w * 0.5, enter)
+        : w * 0.5,
+      y = source
+        ? mix(source.top + source.height * 0.36, h * 0.45, enter)
+        : h * 0.45;
     g.save();
     g.globalAlpha = smooth(p * 2.3);
     g.fillStyle = "#020615";
@@ -254,7 +262,7 @@ export function microscope(logo: HTMLCanvasElement) {
       c = Math.cos(yaw),
       s = Math.sin(yaw);
     const magnification = 4 ** Math.max(0, p - 1);
-    const base = source.width / 500;
+    const base = source ? source.width / 500 : unit / 183;
     const scale = base * Math.pow(unit / 183 / base, enter) * magnification;
     if (p < 1) {
       g.globalAlpha = 1 - smooth((p - 0.45) / 0.55);

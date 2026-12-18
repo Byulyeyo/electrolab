@@ -3,16 +3,16 @@ let mapUrl: string;
 function displacement() {
   if (mapUrl) return mapUrl;
   const canvas = document.createElement("canvas");
-  const n = 512;
+  const n = 384;
   canvas.width = canvas.height = n;
   const ctx = canvas.getContext("2d");
   const image = ctx.createImageData(n, n);
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
-      const x = ((i + 0.5) * 8) / n - 4,
-        y = ((j + 0.5) * 8) / n - 4;
+      const x = ((i + 0.5) * 6.4) / n - 3.2,
+        y = ((j + 0.5) * 6.4) / n - 3.2;
       const r = Math.hypot(x, y);
-      const k = Math.min(1, Math.max(0, (4 - r) / 2));
+      const k = Math.min(1, Math.max(0, (3.2 - r) / 1.52));
       const falloff = k * k * (3 - 2 * k);
       const lens = (2.03 * falloff) / Math.max(0.99, r * r);
       const spin = (0.18 * falloff) / Math.max(1, r * r * r);
@@ -41,12 +41,12 @@ export function pageLens(canvas: HTMLCanvasElement) {
   }
   function prepare() {
     if (svg.isConnected) return;
-    size = ((canvas.getBoundingClientRect().width * 65) / 800) * 8;
-    if (!size) size = Math.min(innerWidth * 0.98, 740) * 0.65;
+    size = ((canvas.getBoundingClientRect().width * 65) / 800) * 6.4;
+    if (!size) size = Math.min(innerWidth * 0.98, 740) * 0.52;
     svg.innerHTML = `<filter id="orbit-bend" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
  <feImage result="field" href="${displacement()}" preserveAspectRatio="none"/>
  <feGaussianBlur in="SourceGraphic" stdDeviation="0.54" result="sample"/>
- <feDisplacementMap in="sample" in2="field" xChannelSelector="R" yChannelSelector="G" scale="${(size * 255) / 480}"/>
+ <feDisplacementMap in="sample" in2="field" xChannelSelector="R" yChannelSelector="G" scale="${(size * 255) / 384}"/>
  <feGaussianBlur stdDeviation="0.52"/>
  </filter>`;
     patch.style.width = patch.style.height = size + "px";

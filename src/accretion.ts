@@ -88,12 +88,13 @@ export function drawDisk(
       g.arc(0, 0, 1.018, 0, tau);
       g.fillStyle = "#010106";
       g.fill();
-      g.shadowBlur = 14;
-      g.shadowColor = "#ff952a";
+      g.strokeStyle = "#ff952a40";
+      g.lineWidth = 0.12;
+      g.stroke();
       g.strokeStyle = "#ffcb84";
       g.lineWidth = 0.026;
       g.stroke();
-      g.shadowBlur = 0;
+
       g.globalCompositeOperation = "lighter";
       g.beginPath();
       g.arc(0, 0, 1.055, 0.04, Math.PI - 0.04);
@@ -101,10 +102,11 @@ export function drawDisk(
       g.lineWidth = 0.012;
       g.stroke();
     }
-    for (let i = 0; i < 42; i++) {
-      const k = (i + 0.5) / 42;
+    const bands = 28;
+    for (let i = 0; i < bands; i++) {
+      const k = (i + 0.5) / bands;
       const phase = (t * 4.5) / (1 + 3 * k * k) ** 1.5 + 12 * k;
-      const opacity = (104 / 42) * (1 - k) ** 1.4;
+      const opacity = (104 / bands) * (1 - k) ** 1.4;
       const start = side < 0 ? Math.PI : 0;
       g.strokeStyle = light;
       arc(k, side, phase, start, Math.PI, 38);
@@ -112,13 +114,16 @@ export function drawDisk(
       g.globalAlpha = 0.053 * opacity;
       g.stroke();
       g.lineWidth = 0.011;
-      g.globalAlpha = opacity * (0.09 + 0.105 * (1 + Math.cos(i * 2.3)));
+      g.globalAlpha = Math.min(
+        1,
+        opacity * (0.09 + 0.105 * (1 + Math.cos(i * 2.3))),
+      );
       g.stroke();
       const pos = (phase + i * 2.39996) % Math.PI;
       const streak = Math.min(0.43, pos, Math.PI - pos);
       arc(k, side, phase, start + pos - streak, streak * 2, 8);
       g.lineWidth = i % 4 ? 0.009 : 0.021;
-      g.globalAlpha = 0.39 * opacity * Math.sin(pos);
+      g.globalAlpha = 0.27 * opacity * Math.sin(pos);
       g.strokeStyle = i % 3 ? "#ff8436" : "#fff9dd";
       g.stroke();
     }
@@ -127,7 +132,7 @@ export function drawDisk(
   const speed = Math.hypot(tailX, tailY);
   if (speed > 0.01) {
     g.rotate(Math.atan2(-tailY, -tailX));
-    for (let i = 0; i < 76; i++) {
+    for (let i = 0; i < 54; i++) {
       const q = (i * 0.618 + t * 0.34) % 1,
         a = i * 1.731 + 0.35 * Math.sin(i * 15.14);
       const x = 1.14 + q * 4.2,
