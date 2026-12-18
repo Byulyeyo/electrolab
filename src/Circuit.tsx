@@ -3,9 +3,12 @@ import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Cpu } from "lucide-react";
 import {
   drawChip,
+  contactProgress,
   traces,
   boardDrivers,
   pcbShutdownMs,
+  pcbStartupMs,
+  boardPose,
   type Contact,
 } from "./chipScene";
 import { shutdownMs } from "./genesis";
@@ -31,8 +34,7 @@ export function Circuit({
   const [pulse, trigger] = useState(0);
   const pending = useRef(0);
   const opening = useRef(0);
-  const charge = useRef(0);
-  const power = useRef(0);
+
   const pose = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const cancel = () => {
@@ -78,32 +80,52 @@ export function Circuit({
     const expanded = orbit.active && !orbit.pcb && !orbit.closing;
     const powered = orbit.pcb && !orbit.closing;
     let contacts: Contact[] = [];
-    const initialPower = power.current;
-    const initialCharge = charge.current;
-    const targetCharge = Number(powered);
+    const phase = orbit.pcbPhase;
+    const initialPhase = phase.current;
+    const targetPhase = Number(powered);
     const from = opening.current,
       goal = Number(expanded),
       start = orbit.exitAt.current || performance.now();
-    const render = () => {
-      const elapsed = performance.now() - start;
-      const duration = orbit.pcb
-        ? orbit.closing
-          ? pcbShutdownMs
-          : 1640
-        : orbit.closing
-          ? shutdownMs
-          : 1540;
-      const delay = powered ? 150 : 0;
-      const t = quiet
-        ? 1
-        : Math.max(0, Math.min(1, (elapsed - delay) / duration));
-      power.current = initialPower + (targetCharge - initialPower) * t;
+    let lastSeat = -1,
+      lastPower = -1;
+    // Snapshot creation can stall the first frame. Start from the pose the
+    // browser actually showed, then cap catch-up on entry only.
+    let lastBoardFrame: number | undefined;
+    const render = (now = performance.now(), advance = false) => {
+      const elapsed = Math.max(0, now - start);
+      const duration = orbit.closing ? shutdownMs : 1540;
+      const t = quiet ? 1 : Math.min(1, elapsed / duration);
       const k = 0.5 - 0.5 * Math.cos(t * Math.PI);
       opening.current = t === 1 ? goal : from + (goal - from) * k;
-      charge.current =
-        t === 1
-          ? targetCharge
-          : initialCharge + (targetCharge - initialCharge) * k;
+      if (quiet || !orbit.pcb) phase.current = targetPhase;
+      else if (orbit.closing)
+        phase.current = Math.max(0, initialPhase - elapsed / pcbShutdownMs);
+      else if (advance) {
+        const dt =
+          lastBoardFrame === undefined
+            ? 0
+            : Math.max(0, Math.min(32, now - lastBoardFrame));
+        lastBoardFrame = now;
+        phase.current = Math.min(1, phase.current + dt / pcbStartupMs);
+      }
+      const { seat, power } = boardPose(phase.current);
+      // The current can keep travelling after the package and pin lights settle.
+      // Only the contact distances change on those frames.
+      const light = Math.min(power, 0.34);
+      if (
+        orbit.pcb &&
+        opening.current === 0 &&
+        seat === lastSeat &&
+        light === lastPower &&
+        x === pose.current.x &&
+        y === pose.current.y
+      ) {
+        for (const contact of contacts)
+          contact.progress = contactProgress(power, contact.delay);
+        return;
+      }
+      lastSeat = seat;
+      lastPower = light;
       pose.current = { x, y };
       contacts = drawChip(
         ctx,
@@ -112,8 +134,8 @@ export function Circuit({
         x,
         y,
         opening.current,
-        charge.current,
-        power.current,
+        seat,
+        power,
       );
     };
     const resize = () => {
@@ -124,6 +146,7 @@ export function Circuit({
           Math.round(box.clientWidth * Math.max(1.6, devicePixelRatio)),
         ),
       );
+      lastSeat = -1;
       surface.width = width;
       surface.height = Math.round(width * 0.68);
       render();
@@ -142,9 +165,9 @@ export function Circuit({
         x = tx;
         y = ty;
       }
-      render();
+      render(now, true);
       frame =
-        settled && opening.current === goal && charge.current === targetCharge
+        settled && opening.current === goal && phase.current === targetPhase
           ? 0
           : orbit.pcb
             ? -1
@@ -181,7 +204,7 @@ export function Circuit({
     const reset = () => tilt(0, 0);
     const scene: HTMLElement = orbit.active ? box.closest(".app") : box;
     if (!quiet) {
-      if (opening.current !== goal || charge.current !== targetCharge || x || y)
+      if (opening.current !== goal || phase.current !== targetPhase || x || y)
         tilt(0, 0);
       scene.addEventListener("pointermove", move);
       scene.addEventListener("pointerleave", reset);
@@ -195,7 +218,15 @@ export function Circuit({
       scene.removeEventListener("pointerleave", reset);
       scene.removeEventListener("pointercancel", reset);
     };
-  }, [dark, quiet, orbit.active, orbit.pcb, orbit.closing, orbit.exitAt]);
+  }, [
+    dark,
+    quiet,
+    orbit.active,
+    orbit.pcb,
+    orbit.closing,
+    orbit.exitAt,
+    orbit.pcbPhase,
+  ]);
   return (
     <div
       ref={container}

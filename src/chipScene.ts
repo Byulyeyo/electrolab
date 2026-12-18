@@ -1,12 +1,31 @@
 // Orthographic projection of a ceramic package with four banks of bent leads.
 // Coordinates are in the artwork's 500 × 340 view box, with Z pointing up.
 type Point = [number, number];
-export type Contact = { tip: Point; pad: Point; progress: number };
+export type Contact = {
+  tip: Point;
+  pad: Point;
+  progress: number;
+  delay: number;
+};
+export const contactProgress = (power: number, delay: number) =>
+  Math.max(0, Math.min(1, (power - delay) / (1 - delay)));
 export const boardDrivers = new WeakMap<
   HTMLCanvasElement,
   (now: number) => Contact[]
 >();
-export const pcbShutdownMs = 1280;
+export const pcbShutdownMs = 1080;
+export const pcbStartupMs = 1460;
+// A single reversible timeline keeps the pins seated until current has returned.
+export function boardPose(phase: number) {
+  const segment = (start: number, end: number) =>
+    Math.max(0, Math.min(1, (phase - start) / (end - start)));
+  const t = segment(0, 0.425);
+  const seat = t * t * t * (10 + t * (-15 + 6 * t));
+  const travel = segment(0.39, 1);
+  // Smooth the ends but keep the middle of a long trace nearly constant in speed.
+  const power = travel * (0.55 + 0.45 * travel * (3 - 2 * travel));
+  return { seat, power };
+}
 const pins = Array.from({ length: 12 }, (_, i) => (i - 5.5) * 16);
 function edge(side: number, distance: number, along: number): Point {
   switch (side) {
@@ -54,22 +73,24 @@ export function drawChip(
   x: number,
   y: number,
   open = 0,
-  charge = 0,
+  seat = 0,
   power = 0,
 ) {
   const contacts: Contact[] = [];
-  // A reversible bank and lift seats the package as its contacts light up.
-  const lift = Math.sin(Math.PI * charge);
+  // Ease toward a slightly more overhead view as the package meets the board.
+  // Reduce the pointer tilt at contact so moving the mouse cannot pull the pins away.
+  const drop = 9 * seat;
+  const follow = 1 - 0.76 * seat;
   const { project, c, s, v, h } = camera(
-    x + 1.55 * lift,
-    y + 1.25 * lift,
+    x * follow + 0.44 * seat,
+    y * follow - 0.89 * seat,
     open,
   );
   const neutral = camera(0, 0);
   const scale = ctx.canvas.width / 500;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, 500, 340);
-  ctx.translate(0, -23 * lift);
+  ctx.translate(0, drop);
   const gradient = (a: Point, b: Point, colors: string[]) => {
     const g = ctx.createLinearGradient(...a, ...b);
     colors.forEach((color, i) =>
@@ -100,7 +121,7 @@ export function drawChip(
         project(...edge(side, profile[i][0], along + w), profile[i][1] + dz);
       // Use the very same projection and terminal cross-section as the lead.
       const tip = at(profile.length - 1, 0, -1.9);
-      tip[1] -= 23 * lift;
+      tip[1] += drop;
       const index = (along + 88) / 16;
       const pad = neutral.project(
         ...edge(side, 175 + (index % 2) * 11, along * 1.24),
@@ -111,7 +132,8 @@ export function drawChip(
       contacts[side * 12 + index] = {
         tip,
         pad,
-        progress: Math.max(0, Math.min(1, (power - delay) / (1 - delay))),
+        delay,
+        progress: contactProgress(power, delay),
       };
       const left = profile.map((_, i) => at(i, -5)),
         right = profile.map((_, i) => at(i, 5));
@@ -140,14 +162,16 @@ export function drawChip(
       ]);
       const lead = [...left, ...right.reverse()];
       polygon(lead, paint);
-      if (charge > 0) {
+      if (power > 0) {
         const bright = Math.max(0, Math.min(1, (power - 0.24 * phase) * 11));
         if (bright) {
           ctx.save();
-          ctx.globalAlpha = bright * (0.42 + 0.52 * lift);
-          ctx.shadowColor = "#45ffcd";
-          ctx.shadowBlur = 9;
+          ctx.globalAlpha = bright * (0.42 + 0.38 * Math.sin(bright * Math.PI));
+
           polygon(lead, "#62ffdb");
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#45ffcd63";
+          ctx.stroke();
           ctx.restore();
         }
       }
@@ -252,16 +276,19 @@ export function drawChip(
   gleam.addColorStop(0, dark ? "#9bb9ff22" : "#ffffffa8");
   gleam.addColorStop(1, "#ffffff00");
   face(29, 103, gleam);
-  if (lift > 0.001) {
+  if (seat > 0 && seat < 1) {
     // Sweep in chip coordinates so light follows the projected lid.
-    const sweep = sx + charge * 290 - 145;
+    const sweep = sx + seat * 290 - 145;
     const beam = ctx.createLinearGradient(sweep - 46, sy, sweep + 46, sy);
     beam.addColorStop(0, "#1ae4ba00");
     beam.addColorStop(0.46, "#40ffd957");
     beam.addColorStop(0.5, "#cbfff9f0");
     beam.addColorStop(0.535, "#49ffe95a");
     beam.addColorStop(1, "#64f8da00");
+    ctx.save();
+    ctx.globalAlpha *= 0.55 * Math.sin(Math.PI * seat);
     face(29, 103, beam);
+    ctx.restore();
   }
   ctx.beginPath();
   ctx.arc(sx - 83, sy - 83, 5, 0, Math.PI * 2);
@@ -288,7 +315,6 @@ export function drawChip(
     "translate(-50%,-50%) matrix(" +
     [c, s * v, -s, c * v, 0, 0].join(",") +
     ")";
-  mark.style.top =
-    (181 - 23 * lift + 44 * open - (29 + 40 * open) * h) / 3.4 + "%";
+  mark.style.top = (181 + drop + 44 * open - (29 + 40 * open) * h) / 3.4 + "%";
   return contacts;
 }

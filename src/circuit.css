@@ -172,5 +172,5 @@
 }
 /* Keep the physical contact points in the same plane as the board. */
 .app.pcb .circuit .package {
-  animation: none;
+  animation-play-state: paused;
 }

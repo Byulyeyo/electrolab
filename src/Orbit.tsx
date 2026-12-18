@@ -20,6 +20,7 @@ export function useOrbit(still: boolean, blocked: boolean) {
     pcb = mode === "pcb";
   const [closing, setClosing] = useState(false);
   const exitAt = useRef(0);
+  const pcbPhase = useRef(0);
   const timer = useRef(0);
   const transition = useRef<ViewTransition | null>(null);
   useEffect(
@@ -35,6 +36,7 @@ export function useOrbit(still: boolean, blocked: boolean) {
     const quiet = () => still || matchMedia(reduce).matches;
     const flip = () => {
       exitAt.current = 0;
+      pcbPhase.current = 0;
       setClosing(false);
       set(target);
     };
@@ -56,12 +58,17 @@ export function useOrbit(still: boolean, blocked: boolean) {
         Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) +
           "px",
       );
+      root.toggleAttribute(
+        "data-board-transition",
+        !!visible && (pcb || target === "pcb"),
+      );
       root.dataset.eclipse = target ? "in" : "out";
       const t = document.startViewTransition(() => flushSync(flip));
       transition.current = t;
       function finish() {
         if (transition.current !== t) return;
         transition.current = null;
+        root.removeAttribute("data-board-transition");
         delete root.dataset.eclipse;
         root.style.removeProperty("--origin");
         root.style.removeProperty("--radius");
@@ -75,7 +82,7 @@ export function useOrbit(still: boolean, blocked: boolean) {
       setClosing(true);
       timer.current = window.setTimeout(
         reveal,
-        (pcb ? pcbShutdownMs : shutdownMs) + 45,
+        (pcb ? pcbShutdownMs * (chip ? pcbPhase.current : 1) : shutdownMs) + 32,
       );
     } else reveal();
   }
@@ -87,7 +94,7 @@ export function useOrbit(still: boolean, blocked: boolean) {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [mode, blocked, still]);
-  return { active, toggle, pcb, closing, exitAt };
+  return { active, toggle, pcb, closing, exitAt, pcbPhase };
 }
 
 export function OrbitSky({

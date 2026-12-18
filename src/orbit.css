@@ -24,6 +24,32 @@ html[data-eclipse="out"]::view-transition-old(root) {
     filter: brightness(1);
   }
 }
+/* Avoid re-filtering a live full-page backdrop while the old image fades. */
+html[data-board-transition]
+  .app.pcb
+  :is(header, aside, .personal .previewArea) {
+  backdrop-filter: none;
+}
+html[data-board-transition] .app.pcb .circuit .package {
+  filter: none;
+}
+/* Fade the frozen background, leaving the animated circuit at native contrast. */
+html[data-board-transition][data-eclipse]::view-transition-new(root) {
+  animation: none;
+  z-index: 1;
+}
+html[data-board-transition][data-eclipse]::view-transition-old(root) {
+  z-index: 2;
+  animation: boardFade 240ms cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+@keyframes boardFade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 .orbitToggle {
   border-radius: 99px;
   white-space: nowrap;
