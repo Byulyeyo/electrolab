@@ -214,21 +214,27 @@ export const ProjectPlane = memo(function ProjectPlane({
   board,
   index,
   net,
+  visible,
 }: {
+  visible: boolean;
   board: Pcb;
   index: number;
   net: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
+    if (!visible) return;
     const canvas = ref.current;
-    draw(canvas, board, index, net);
+    if (canvas.clientWidth) draw(canvas, board, index, net);
     let timer = 0,
       last = canvas.clientWidth;
     const observer = new ResizeObserver(() => {
       if (last === canvas.clientWidth) return;
+      const first = !last;
       last = canvas.clientWidth;
       clearTimeout(timer);
+      if (!last) return;
+      if (first) return draw(canvas, board, index, net);
       timer = window.setTimeout(() => draw(canvas, board, index, net), 100);
     });
     observer.observe(canvas);
@@ -236,6 +242,6 @@ export const ProjectPlane = memo(function ProjectPlane({
       observer.disconnect();
       clearTimeout(timer);
     };
-  }, [board, index, net]);
+  }, [board, index, net, visible]);
   return <canvas ref={ref} aria-hidden="true" />;
 });

@@ -1,4 +1,4 @@
-import { boardBytes } from "./boardFile";
+import { cachedBoard, loadBoard, firstWork } from "./projectCache";
 import type { Pcb } from "./epro";
 import {
   useEffect,
@@ -373,17 +373,12 @@ export function Hologram({ works, still }: { works: Work[]; still: boolean }) {
       icon={<Box />}
       still={still}
     >
-      {() => <Viewer works={works} />}
+      {(quiet) => <Viewer quiet={quiet} works={works} />}
     </Instrument>
   );
 }
-function Viewer({ works }: { works: Work[] }) {
-  const [id, select] = useState(
-    works.find((w) => w.featured && w.attachment)?.id ||
-      works.find((w) => w.attachment)?.id ||
-      works.find((w) => w.featured)?.id ||
-      works[0]?.id,
-  );
+function Viewer({ works, quiet }: { works: Work[]; quiet: boolean }) {
+  const [id, select] = useState(() => firstWork(works)?.id);
   const work = works.find((w) => w.id === id);
   const file = work?.attachment;
   const [result, loaded] = useState<{
@@ -393,17 +388,19 @@ function Viewer({ works }: { works: Work[] }) {
   }>();
   const [net, highlight] = useState(""),
     [zoom, magnify] = useState(1);
-  const board = file && result?.file === file ? result.board : undefined;
+  const board =
+    file &&
+    (cachedBoard(file) ?? (result?.file === file ? result.board : undefined));
   const error = file && result?.file === file ? result.error : undefined;
   useEffect(() => {
-    if (!file) return;
-    const ctl = new AbortController();
-    Promise.all([boardBytes(file, ctl.signal), import("./epro")])
-      .then(([bytes, { parseProject }]) => {
-        if (!ctl.signal.aborted) loaded({ file, board: parseProject(bytes) });
+    if (!file || board) return;
+    let active = true;
+    loadBoard(file)
+      .then((value) => {
+        if (active) loaded({ file, board: value });
       })
       .catch((e) => {
-        if (!ctl.signal.aborted)
+        if (active)
           loaded({
             file,
             error:
@@ -412,8 +409,10 @@ function Viewer({ works }: { works: Work[] }) {
                 : e.message || "工程无法读取",
           });
       });
-    return () => ctl.abort();
-  }, [file]);
+    return () => {
+      active = false;
+    };
+  }, [file, board]);
   const [gap, spread] = useState(78),
     [focus, isolate] = useState(-1);
   const [reset, home] = useState(0);
@@ -446,6 +445,7 @@ function Viewer({ works }: { works: Work[] }) {
           <>
             <BoardStack
               key={work?.id}
+              quiet={quiet}
               board={board}
               net={net}
               zoom={zoom}

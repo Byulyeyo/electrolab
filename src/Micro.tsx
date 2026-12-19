@@ -12,17 +12,8 @@ const stages = [
   [4, "晶体管阵列", "继续下潜，重复排列的栅极逐渐显现。"],
   [5, siteName + " 印记", "光沿线路汇聚，在硅片深处点亮专属印记。"],
 ] as const;
-const key = "chip.boot.day";
-let lastDay = "";
-function due() {
-  const today = new Date().toDateString();
-  if (lastDay === today) return false;
-  try {
-    return localStorage.getItem(key) !== today;
-  } catch {
-    return true;
-  }
-}
+// Reset on a new page load, never on a client-side return home.
+let bootPending = true;
 type Scene = "boot" | "micro" | null;
 export default function Micro({
   chip,
@@ -38,8 +29,11 @@ export default function Micro({
   pending: { current: number };
 }) {
   const [scene, show] = useState<Scene>(() =>
-    !quiet && !active && due() ? "boot" : null,
+    !quiet && !active && bootPending ? "boot" : null,
   );
+  useLayoutEffect(() => {
+    bootPending = false;
+  }, []);
   const [atEnd, setAtEnd] = useState(false);
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -76,12 +70,6 @@ export default function Micro({
     const el = dialog.current,
       c = canvas.current,
       src = chip.current;
-    if (boot) {
-      lastDay = new Date().toDateString();
-      try {
-        localStorage.setItem(key, lastDay);
-      } catch {}
-    }
     el.showModal();
     const img = src.parentElement.querySelector("img");
     let logo = emblem(img),

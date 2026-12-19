@@ -1,3 +1,4 @@
+import { prepareBoards } from "./projectCache";
 import { labName, siteName } from "./brand";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -155,6 +156,7 @@ function App({ initial }) {
     [modal, M] = useState<any>(null),
     [menu, H] = useState(false),
     [toast, A] = useState("");
+  useEffect(() => prepareBoards(d.works), [d.works]);
   const inventory = page === 0 || stockPages.includes(page);
   const hobby = Object.values(favoritePage).includes(page);
   const area = inventory ? "bench" : hobby ? "glass" : "studio";

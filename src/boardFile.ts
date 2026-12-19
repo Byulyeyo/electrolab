@@ -17,7 +17,11 @@ export async function boardBytes(file: BoardFile, signal?: AbortSignal) {
     });
     if (!res.ok) throw Error("无法读取工程附件，请重新同步。");
     bytes = new Uint8Array(await res.arrayBuffer());
-  } else bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+  } else {
+    const raw = atob(file.data);
+    bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  }
   if ((await digest(bytes)) !== file.sha256)
     throw Error("工程附件校验失败，请检查备份或重新同步。");
   return bytes;
