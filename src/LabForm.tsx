@@ -1,3 +1,4 @@
+import { attachBoard } from "./boardFile";
 import { useState } from "react";
 import { today, uid } from "./model";
 import { emptyWork, stages, putEntry, validateLab, readWorks } from "./lab";
@@ -349,6 +350,33 @@ export function LabForm({ m, d, save, close }) {
               {field("design", "设计要点", "area")}
               {field("tests", "调试与验证", "area")}
               {field("source", "工程文件名或资料说明")}
+              <label>
+                嘉立创 EDA 工程（.epro2，最多 8 MB）
+                <input
+                  type="file"
+                  accept=".epro2"
+                  disabled={loading}
+                  onChange={async (e) => {
+                    const f = e.target.files[0];
+                    if (!f) return;
+                    e.target.value = "";
+                    L(true);
+                    E("");
+                    try {
+                      patch({ attachment: await attachBoard(f) });
+                    } catch (err) {
+                      E(err.message);
+                    } finally {
+                      L(false);
+                    }
+                  }}
+                />
+              </label>
+              {p.attachment && (
+                <small style={{ overflowWrap: "anywhere" }}>
+                  已选工程 · {p.attachment.name}，保存后可在全息拆解中查看。
+                </small>
+              )}
             </>
           )}
           {field("tags", "技术标签（逗号分隔）")}

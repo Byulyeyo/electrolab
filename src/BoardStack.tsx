@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
+import type { Pcb } from "./epro";
+import { ProjectPlane } from "./ProjectPlane";
 const pins = Array.from({ length: 12 }, (_, i) => i * 9 - 49.5);
 const mounts = [
   [24, 24],
@@ -169,7 +171,13 @@ export function BoardStack({
   focus,
   photo,
   reset,
+  board,
+  net,
+  zoom = 1,
 }: {
+  board?: Pcb;
+  net?: string;
+  zoom?: number;
   gap: number;
   focus: number;
   photo?: string;
@@ -181,24 +189,63 @@ export function BoardStack({
     pose.current = { pitch: Math.max(0, Math.min(82, pitch)), yaw };
     stack.current.style.transform = `rotateX(${pose.current.pitch}deg) rotateZ(${yaw}deg)`;
   }
-  useLayoutEffect(() => orient(58, -24), [reset]);
-  const drag = useRef<{ x: number; y: number; pitch: number; yaw: number }>(
-    null,
-  );
+  const pan = useRef({ x: 0, y: 0 });
+  function move(x: number, y: number) {
+    const limit = (stack.current.clientWidth * zoom) / 2;
+    const bound = (v: number) => Math.max(-limit, Math.min(limit, v));
+    pan.current = { x: bound(x), y: bound(y) };
+    stack.current.style.translate =
+      pan.current.x + "px " + pan.current.y + "px";
+  }
+  const flat = !!board && focus !== -1;
+  useLayoutEffect(() => {
+    orient(flat ? 0 : 58, flat ? 0 : -24);
+    move(0, 0);
+  }, [reset, flat]);
+  useLayoutEffect(() => {
+    if (zoom === 1) move(0, 0);
+    else move(pan.current.x, pan.current.y);
+  }, [zoom]);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    pitch: number;
+    yaw: number;
+    left: number;
+    top: number;
+  }>(null);
   return (
     <div
       className="stage3d"
       tabIndex={0}
       role="group"
-      aria-label="拖动或用方向键旋转电路板"
+      aria-label={
+        zoom > 1 ? "拖动或用方向键平移电路板" : "拖动或用方向键旋转电路板"
+      }
       onPointerDown={(e) => {
         if (!e.isPrimary) return;
-        drag.current = { x: e.clientX, y: e.clientY, ...pose.current };
+        drag.current = {
+          x: e.clientX,
+          y: e.clientY,
+          left: pan.current.x,
+          top: pan.current.y,
+          ...pose.current,
+        };
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        if (
+          !e.isPrimary ||
+          !drag.current ||
+          !e.currentTarget.hasPointerCapture(e.pointerId)
+        )
+          return;
         const { pitch, yaw, x, y } = drag.current;
+        if (zoom > 1)
+          return move(
+            drag.current.left + e.clientX - x,
+            drag.current.top + e.clientY - y,
+          );
         orient(pitch - (e.clientY - y) * 0.36, yaw + (e.clientX - x) * 0.55);
       }}
       onKeyDown={(e) => {
@@ -208,13 +255,32 @@ export function BoardStack({
         )
           return;
         e.preventDefault();
+        if (zoom > 1)
+          return move(
+            pan.current.x +
+              (e.key === "ArrowRight" ? 32 : e.key === "ArrowLeft" ? -32 : 0),
+            pan.current.y +
+              (e.key === "ArrowDown" ? 32 : e.key === "ArrowUp" ? -32 : 0),
+          );
         orient(
           pitch + (e.key === "ArrowUp" ? 5 : e.key === "ArrowDown" ? -5 : 0),
           yaw + (e.key === "ArrowLeft" ? -8 : e.key === "ArrowRight" ? 8 : 0),
         );
       }}
     >
-      <div className="stack" ref={stack}>
+      <div
+        className={"stack" + (board ? " projectStack" : "")}
+        ref={stack}
+        style={
+          board
+            ? ({
+                "--ratio": board.width / board.height,
+                "--zoom": zoom,
+                "--extent": flat ? 0.88 : 0.64,
+              } as CSSProperties)
+            : undefined
+        }
+      >
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
@@ -227,7 +293,9 @@ export function BoardStack({
               } as CSSProperties
             }
           >
-            {photo && i === 0 ? (
+            {board ? (
+              <ProjectPlane board={board} net={net} index={i} />
+            ) : photo && i === 0 ? (
               <img src={photo} alt="作品原图" draggable={false} />
             ) : (
               <Plane layer={i} />

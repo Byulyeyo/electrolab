@@ -1,4 +1,12 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { boardBytes } from "./boardFile";
+import type { Pcb } from "./epro";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { Activity, Box, Pause, Play, X, RotateCcw } from "lucide-react";
 import { signal } from "./signal";
@@ -371,28 +379,91 @@ export function Hologram({ works, still }: { works: Work[]; still: boolean }) {
 }
 function Viewer({ works }: { works: Work[] }) {
   const [id, select] = useState(
-    works.find((w) => w.featured)?.id || works[0]?.id,
+    works.find((w) => w.featured && w.attachment)?.id ||
+      works.find((w) => w.attachment)?.id ||
+      works.find((w) => w.featured)?.id ||
+      works[0]?.id,
   );
   const work = works.find((w) => w.id === id);
+  const file = work?.attachment;
+  const [result, loaded] = useState<{
+    file: typeof file;
+    board?: Pcb;
+    error?: string;
+  }>();
+  const [net, highlight] = useState(""),
+    [zoom, magnify] = useState(1);
+  const board = file && result?.file === file ? result.board : undefined;
+  const error = file && result?.file === file ? result.error : undefined;
+  useEffect(() => {
+    if (!file) return;
+    const ctl = new AbortController();
+    Promise.all([boardBytes(file, ctl.signal), import("./epro")])
+      .then(([bytes, { parseProject }]) => {
+        if (!ctl.signal.aborted) loaded({ file, board: parseProject(bytes) });
+      })
+      .catch((e) => {
+        if (!ctl.signal.aborted)
+          loaded({
+            file,
+            error:
+              e instanceof TypeError
+                ? "读取工程失败，请检查附件和网络连接。"
+                : e.message || "工程无法读取",
+          });
+      });
+    return () => ctl.abort();
+  }, [file]);
   const [gap, spread] = useState(78),
     [focus, isolate] = useState(-1);
   const [reset, home] = useState(0);
-  const layers = [work?.photo ? "作品原图" : "元件", "走线", "基板", "底铜"];
-  const notes = [
-    work?.photo
-      ? "顶层显示作品原图，下方各层为通用结构示意。"
-      : "封装引脚与顶层焊盘对齐，连接器分布在板边。",
-    "信号沿铜箔布线，通过过孔连接另一面。",
-    "绝缘基材支撑元件，并隔开上下两层铜箔。",
-    "底面铺铜形成连续区域，避开不同网络的焊盘。",
-  ];
+  const layers = file
+    ? ["元件布局", "顶层走线", "钻孔", "底层走线"]
+    : [work?.photo ? "作品原图" : "元件", "走线", "基板", "底铜"];
+  const notes = board
+    ? [
+        "封装轮廓、位号与焊盘位置",
+        "顶层走线、焊盘与已保存的铺铜",
+        "过孔与通孔焊盘的位置",
+        "底面铜层按顶视方向对齐",
+      ]
+    : [
+        work?.photo
+          ? "顶层显示作品原图，下方各层为通用结构示意。"
+          : "封装引脚与顶层焊盘对齐，连接器分布在板边。",
+        "信号沿铜箔布线，通过过孔连接另一面。",
+        "绝缘基材支撑元件，并隔开上下两层铜箔。",
+        "底面铺铜形成连续区域，避开不同网络的焊盘。",
+      ];
   return (
     <div className="scopeLayout holoLayout">
       <div className="projection">
-        <BoardStack gap={gap} focus={focus} photo={work?.photo} reset={reset} />
-        <span>
-          {work?.photo ? "原图与通用 PCB 示意" : "PCB 结构示意"} · 拖动旋转
-        </span>
+        {file && !board ? (
+          <div className="projectStatus" role="status">
+            {error || "正在校验并读取 PCB 工程…"}
+          </div>
+        ) : (
+          <>
+            <BoardStack
+              key={work?.id}
+              board={board}
+              net={net}
+              zoom={zoom}
+              gap={gap}
+              focus={focus}
+              photo={work?.photo}
+              reset={reset}
+            />
+            <span>
+              {board
+                ? "工程实图 · " + (focus < 0 ? "分层" : layers[focus])
+                : work?.photo
+                  ? "原图与通用 PCB 示意"
+                  : "PCB 结构示意"}{" "}
+              · {zoom > 1 ? "拖动平移" : "拖动旋转"}
+            </span>
+          </>
+        )}
       </div>
       <div className="controls">
         {works.length > 1 && (
@@ -401,6 +472,8 @@ function Viewer({ works }: { works: Work[] }) {
             value={work?.id}
             onChange={(e) => {
               select(e.target.value);
+              highlight("");
+              magnify(1);
               isolate(-1);
             }}
           >
@@ -419,51 +492,95 @@ function Viewer({ works }: { works: Work[] }) {
               : "添加作品后可在这里查看照片与档案。"}
           </small>
         </div>
-        <Slider
-          name="拆解间距"
-          label={gap + "%"}
-          min={0}
-          max={100}
-          value={gap}
-          set={(n) => {
-            isolate(-1);
-            spread(n);
-          }}
-        />
-        <div className="switches">
-          <button
-            onClick={() => {
-              isolate(-1);
-              spread(gap ? 0 : 78);
-            }}
-          >
-            {gap ? "合拢" : "展开"}
-          </button>
-          <button
-            onClick={() => {
-              home((n) => n + 1);
-              isolate(-1);
-              spread(78);
-            }}
-          >
-            <RotateCcw />
-            复位
-          </button>
-        </div>
-        <div className="switches">
-          {layers.map((l, i) => (
-            <button
-              key={l}
-              aria-pressed={focus === i}
-              onClick={() => isolate(focus === i ? -1 : i)}
+        {board && (
+          <>
+            <small className="boardStats">
+              {board.parts.length} 个元件 · {board.pads.length} 个焊盘 ·{" "}
+              {board.tracks.length} 段走线 · {board.vias.length} 个过孔
+            </small>
+            <select
+              aria-label="高亮网络"
+              value={net}
+              onChange={(e) => highlight(e.target.value)}
             >
-              {l}
-            </button>
-          ))}
-        </div>
-        <small>
-          {focus < 0 ? "选择一层单独查看，再次点击恢复全部。" : notes[focus]}
-        </small>
+              <option value="">全部网络</option>
+              {board.names.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {(!file || board) && (
+          <>
+            {board && focus !== -1 ? (
+              <Slider
+                name="局部放大"
+                label={zoom.toFixed(1) + "×"}
+                min={1}
+                max={5}
+                step={0.1}
+                value={zoom}
+                set={magnify}
+              />
+            ) : (
+              <Slider
+                name="拆解间距"
+                label={gap + "%"}
+                min={0}
+                max={100}
+                value={gap}
+                set={(n) => {
+                  isolate(-1);
+                  spread(n);
+                }}
+              />
+            )}
+            <div className="switches">
+              <button
+                onClick={() => {
+                  magnify(1);
+                  isolate(-1);
+                  if (!board || focus < 0) spread(gap ? 0 : 78);
+                }}
+              >
+                {board && focus >= 0 ? "全部图层" : gap ? "合拢" : "展开"}
+              </button>
+              <button
+                onClick={() => {
+                  magnify(1);
+                  highlight("");
+                  home((n) => n + 1);
+                  isolate(-1);
+                  spread(78);
+                }}
+              >
+                <RotateCcw />
+                复位
+              </button>
+            </div>
+            <div className="switches">
+              {layers.map((l, i) => (
+                <button
+                  key={l}
+                  aria-pressed={focus === i}
+                  onClick={() => {
+                    if (focus === i) magnify(1);
+                    isolate(focus === i ? -1 : i);
+                  }}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <small>
+              {focus < 0
+                ? "选择一层单独查看，再次点击恢复全部。"
+                : notes[focus]}
+            </small>
+          </>
+        )}
         {work && (
           <div className="workNotes">
             {[

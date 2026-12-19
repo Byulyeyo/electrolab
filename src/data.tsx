@@ -1,7 +1,8 @@
+import { boardBytes } from "./boardFile";
 import { siteName } from "./brand";
 import { useState } from "react";
 import { Download, ExternalLink } from "lucide-react";
-import { type BoardFile, type Work, isCloudFile, validateLab } from "./lab";
+import { type BoardFile, type Work, validateLab } from "./lab";
 import {
   blank,
   check,
@@ -53,21 +54,7 @@ const names = {
 };
 async function downloadBoard(file: BoardFile) {
   try {
-    const bytes = isCloudFile(file.data)
-      ? new Uint8Array(
-          await (
-            await fetch(file.data, {
-              redirect: "error",
-              signal: AbortSignal.timeout(120000),
-            })
-          ).arrayBuffer(),
-        )
-      : Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const hex = Array.from(new Uint8Array(hash), (b) =>
-      b.toString(16).padStart(2, "0"),
-    ).join("");
-    if (hex !== file.sha256) throw Error();
+    const bytes = await boardBytes(file);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
       new Blob([bytes], { type: "application/octet-stream" }),

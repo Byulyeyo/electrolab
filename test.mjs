@@ -278,3 +278,97 @@ test("PWM 高电平宽度与占空比一致，跨周期重新触发", () => {
     assert.equal(signal(3, 1, duty), 3.3);
   }
 });
+
+import { zipSync, strToU8 } from "fflate";
+import { parseProject } from "./src/epro.ts";
+function sampleProject(records) {
+  const text = records
+    .map(
+      ([type, id, data]) =>
+        JSON.stringify({ type, id }) +
+        "||" +
+        (data ? JSON.stringify(data) : ""),
+    )
+    .join("|\r\n");
+  return zipSync({
+    "demo.epru": strToU8(text),
+    "IMAGE/preview.webp": new Uint8Array(),
+  });
+}
+const pcbHead = ["DOCHEAD", "", { docType: "PCB", uuid: "pcb" }];
+const edge = [
+  "POLY",
+  "edge",
+  { layerId: 11, path: ["R", 0, 0, 400, 200, 0, 12] },
+];
+test("工程拆解按封装旋转映射焊盘，关联网络并区分顶底走线与已删除记录", () => {
+  const segment = {
+    startX: 90,
+    startY: -30,
+    endX: 150,
+    endY: -30,
+    width: 8,
+    netName: "SIG",
+  };
+  const board = parseProject(
+    sampleProject([
+      ["DOCHEAD", "", { docType: "FOOTPRINT", uuid: "fp" }],
+      [
+        "PAD",
+        "pin",
+        {
+          hole: { holeType: "ROUND", width: 0, height: 0 },
+          centerX: 20,
+          centerY: 10,
+          padAngle: 90,
+          layerId: 1,
+          defaultPad: { padType: "RECT", width: 8, height: 10 },
+        },
+      ],
+      pcbHead,
+      edge,
+      ["COMPONENT", "a", { x: 100, y: -50, angle: 90, layerId: 1 }],
+      ["ATTR", "att", { parentId: "a", key: "Footprint", value: "fp" }],
+      [
+        "PAD_NET",
+        JSON.stringify(["PAD_NET", "a", "1", "pin"]),
+        { padNet: "SIG" },
+      ],
+      ["LINE", "old"],
+      ["LINE", "top", { ...segment, layerId: 1 }],
+      ["LINE", "bottom", { ...segment, layerId: 2 }],
+      [
+        "VIA",
+        "via",
+        {
+          centerX: 150,
+          centerY: -30,
+          holeDiameter: 6,
+          viaDiameter: 12,
+          netName: "SIG",
+        },
+      ],
+      ["POURED", JSON.stringify(["POURED", "deleted"]), { pourFill: [] }],
+      ["POUR", "ground", { layerId: 2, netName: "GND" }],
+      ["POURED", JSON.stringify(["POURED", "ground"]), { pourFill: [] }],
+    ]),
+  );
+  assert.deepEqual(
+    board.tracks.map((t) => t.layerId),
+    [1, 2],
+  );
+  const pad = board.pads[0];
+  assert.equal(pad.hole, undefined);
+  assert.deepEqual([pad.x, pad.y, pad.angle, pad.net], [90, -30, 180, "SIG"]);
+  assert.equal(board.vias[0].centerX, 150);
+  assert.deepEqual(board.names, ["GND", "SIG"]);
+  assert.equal(board.copper.length, 1);
+});
+test("缺少板框、多板或损坏的工程明确报错", () => {
+  assert.throws(() => parseProject(sampleProject([pcbHead])), /板框/);
+  assert.throws(
+    () => parseProject(sampleProject([pcbHead, edge, pcbHead])),
+    /一块/,
+  );
+  assert.throws(() => parseProject(new Uint8Array([1, 2, 3])), /工程/);
+});
