@@ -254,3 +254,27 @@ test("归档作品关联同名项目，重复合并不覆盖已编辑内容", ()
     }),
   );
 });
+
+import { signal } from "./src/signal.ts";
+test("示波器正弦、方波和三角波在峰值与周期边界对应正确电压", () => {
+  assert.equal(signal(0, 0.25, 50), 2);
+  assert.equal(signal(0, 0.75, 50), -2);
+  assert.deepEqual(
+    [0, 0.5, 1].map((t) => signal(1, t, 50)),
+    [2, -2, 2],
+  );
+  assert.deepEqual(
+    [0, 0.25, 0.5, 0.75, 1].map((t) => signal(2, t, 50)),
+    [-2, 0, 2, 0, -2],
+  );
+});
+test("PWM 高电平宽度与占空比一致，跨周期重新触发", () => {
+  for (const duty of [5, 35, 95]) {
+    const samples = Array.from({ length: 100 }, (_, i) =>
+      signal(3, (i + 0.5) / 100, duty),
+    );
+    assert.equal(samples.filter((v) => v === 3.3).length, duty);
+    assert.equal(samples.filter((v) => v === 0).length, 100 - duty);
+    assert.equal(signal(3, 1, duty), 3.3);
+  }
+});

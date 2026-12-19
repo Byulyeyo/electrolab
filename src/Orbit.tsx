@@ -1,3 +1,4 @@
+import { supernova } from "./nova";
 import { pcbShutdownMs } from "./chipScene";
 import { board, gravity, shutdownMs } from "./genesis";
 import { useEffect, useRef, useState } from "react";
@@ -5,6 +6,7 @@ import { flushSync } from "react-dom";
 import "./orbit.css";
 
 type Point = { x: number; y: number };
+type Ignition = { pending: boolean; refresh?: () => void };
 const reduce = "(prefers-reduced-motion: reduce)";
 const tau = Math.PI * 2;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -21,6 +23,7 @@ export function useOrbit(still: boolean, blocked: boolean) {
   const [closing, setClosing] = useState(false);
   const exitAt = useRef(0);
   const pcbPhase = useRef(0);
+  const ignition = useRef<Ignition>({ pending: false });
   const timer = useRef(0);
   const transition = useRef<ViewTransition | null>(null);
   useEffect(
@@ -94,15 +97,23 @@ export function useOrbit(still: boolean, blocked: boolean) {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [mode, blocked, still]);
-  return { active, toggle, pcb, closing, exitAt, pcbPhase };
+  function ignite(el: HTMLElement) {
+    if (exitAt.current) return;
+    ignition.current.pending = true;
+    if (mode !== "stars") toggle(el, "stars");
+    else ignition.current.refresh?.();
+  }
+  return { active, toggle, pcb, closing, exitAt, pcbPhase, ignition, ignite };
 }
 
 export function OrbitSky({
+  ignition,
   exitAt,
   pcb,
   area,
   still,
 }: {
+  ignition: { current: Ignition };
   exitAt: { current: number };
   pcb: boolean;
   area: keyof typeof colors;
@@ -131,11 +142,14 @@ export function OrbitSky({
     let focus: HTMLElement = null;
     const trail: (Point & { time: number })[] = [];
     const ripples: (Point & { time: number })[] = [];
+    const nova = pcb ? null : supernova();
+    let staticTimer = 0;
     const field = pcb
       ? null
       : gravity(
           lens.current,
-          (x, y) => {
+          (x, y, charged) => {
+            if (charged) nova.ignite(x, y, clock - 0.54);
             ripples.push({ x, y, time: clock });
           },
           () => quiet,
@@ -188,7 +202,11 @@ export function OrbitSky({
     }
     function render(time: number) {
       frame = 0;
-      if (!quiet && !pcb && document.querySelector("dialog.microView[open]")) {
+      if (
+        !quiet &&
+        !pcb &&
+        document.querySelector("dialog.microView[open],dialog.instrument[open]")
+      ) {
         frame = requestAnimationFrame(render);
         return;
       }
@@ -249,6 +267,17 @@ export function OrbitSky({
           : 1;
         board(ctx, app, cx, cy, w, h, t, quiet, focus, remaining, time);
       }
+      if (nova && ignition.current.pending && !exitAt.current) {
+        ignition.current.pending = false;
+        nova.ignite(cx, cy, quiet ? clock - 0.95 : clock);
+        if (quiet)
+          staticTimer = window.setTimeout(() => {
+            if (!quiet) return;
+            nova.clear();
+            resize();
+          }, 2400);
+      }
+      const blast = nova?.paint(ctx, t, w, h);
       const near: Point[] = [];
       while (ripples.length && t - ripples[0].time > 2) ripples.shift();
       for (
@@ -278,6 +307,17 @@ export function OrbitSky({
           flash += force;
           x += (u / r) * force * 42;
           y += (v / r) * force * 42;
+        }
+        if (blast) {
+          const u = x - blast.x,
+            v = y - blast.y,
+            d = Math.hypot(u, v) || 1;
+          const impulse = blast.collapsing
+            ? -blast.charge * Math.exp(-d / 240)
+            : blast.fade * Math.exp(-(((d - blast.wave) / 95) ** 2));
+          x += (u / d) * z * impulse * 110;
+          y += (v / d) * z * impulse * 110;
+          flash += Math.abs(impulse);
         }
         if (field?.force) [x, y] = field.bend(x, y, t);
         else if (!quiet && z > 0.26) {
@@ -488,6 +528,12 @@ export function OrbitSky({
       if (document.hidden) cancelAnimationFrame(frame);
       else resize();
     }
+    ignition.current.refresh = () => {
+      if (quiet && !pcb) {
+        clearTimeout(staticTimer);
+        resize();
+      }
+    };
     resize();
     const stop = new AbortController(),
       opts = { signal: stop.signal, passive: true };
@@ -510,12 +556,14 @@ export function OrbitSky({
     document.addEventListener("visibilitychange", visibility, opts);
     media.addEventListener("change", resize, opts);
     return () => {
+      delete ignition.current.refresh;
+      clearTimeout(staticTimer);
       stop.abort();
       field?.reset();
       clear();
       cancelAnimationFrame(frame);
     };
-  }, [area, still, pcb, exitAt]);
+  }, [area, still, pcb, exitAt, ignition]);
   return (
     <>
       {!pcb && (

@@ -340,6 +340,7 @@ function App({ initial }) {
     >
       {orbit.active && (
         <OrbitSky
+          ignition={orbit.ignition}
           exitAt={orbit.exitAt}
           pcb={orbit.pcb}
           area={area}

@@ -122,12 +122,6 @@ export function PersonalHome({
   return (
     <div className="personal">
       <section className="welcome">
-        <Circuit
-          logo={logo}
-          orbit={orbit}
-          dark={orbit.active || !!d.dark}
-          still={!!d.noMotion}
-        />
         <div className="identity">
           {b?.photo && (
             <div className="portrait">
@@ -169,6 +163,13 @@ export function PersonalHome({
             </button>
           )}
         </div>
+        <Circuit
+          logo={logo}
+          orbit={orbit}
+          dark={orbit.active || !!d.dark}
+          still={!!d.noMotion}
+          works={d.works || []}
+        />
       </section>
       <Preview projects items={d.projects || []} go={go} open={open} />
       <Preview projects={false} items={d.works || []} go={go} open={open} />

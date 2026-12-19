@@ -1,6 +1,8 @@
 import Micro from "./Micro";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
-import { Cpu } from "lucide-react";
+import { Cpu, Orbit } from "lucide-react";
+import type { Work } from "./lab";
+import { Scope, Hologram } from "./Instruments";
 import {
   drawChip,
   contactProgress,
@@ -19,7 +21,9 @@ export function Circuit({
   orbit,
   dark,
   still,
+  works,
 }: {
+  works: Work[];
   logo?: string;
   orbit: ReturnType<typeof import("./Orbit").useOrbit>;
   dark: boolean;
@@ -228,96 +232,115 @@ export function Circuit({
     orbit.pcbPhase,
   ]);
   return (
-    <div
-      ref={container}
-      className={
-        "circuit" +
-        (quiet ? " quiet" : "") +
-        (pulse && !orbit.closing ? " powered" : "")
-      }
-    >
-      {!orbit.pcb && (
-        <svg viewBox="0 0 500 340" aria-hidden="true" fill="none">
-          {traces.map(({ path, end }, i) => (
-            <g key={i}>
-              <path d={path} className="route" />
-              <circle cx={end[0]} cy={end[1]} r="2.7" />
-              {!quiet && (
-                <path
-                  key={pulse}
-                  pathLength="100"
-                  d={path}
-                  className="signal"
-                  style={{
-                    animationDelay:
-                      (pulse ? (i % 4) * 0.058 : -((i * 2.37) % 11)) + "s",
-                  }}
-                />
-              )}
-            </g>
-          ))}
-        </svg>
-      )}
-      {logo && (
-        <svg className="inkDefs" width="0" height="0" aria-hidden="true">
-          <defs>
-            <filter id="chip-ink" colorInterpolationFilters="sRGB">
-              {/* Keep only the dark artwork, including antialiased edges. */}
-              <feColorMatrix
-                type="matrix"
-                values="0 0 0 0 0
+    <>
+      <div
+        ref={container}
+        className={
+          "circuit" +
+          (quiet ? " quiet" : "") +
+          (pulse && !orbit.closing ? " powered" : "")
+        }
+      >
+        {!orbit.pcb && (
+          <svg viewBox="0 0 500 340" aria-hidden="true" fill="none">
+            {traces.map(({ path, end }, i) => (
+              <g key={i}>
+                <path d={path} className="route" />
+                <circle cx={end[0]} cy={end[1]} r="2.7" />
+                {!quiet && (
+                  <path
+                    key={pulse}
+                    pathLength="100"
+                    d={path}
+                    className="signal"
+                    style={{
+                      animationDelay:
+                        (pulse ? (i % 4) * 0.058 : -((i * 2.37) % 11)) + "s",
+                    }}
+                  />
+                )}
+              </g>
+            ))}
+          </svg>
+        )}
+        {logo && (
+          <svg className="inkDefs" width="0" height="0" aria-hidden="true">
+            <defs>
+              <filter id="chip-ink" colorInterpolationFilters="sRGB">
+                {/* Keep only the dark artwork, including antialiased edges. */}
+                <feColorMatrix
+                  type="matrix"
+                  values="0 0 0 0 0
                 0 0 0 0 0
                 0 0 0 0 0
                 -0.36 -1.2 -0.14 1.35 0"
-              />
-            </filter>
-          </defs>
-        </svg>
-      )}
-      <div className="package">
-        <canvas ref={canvas} aria-hidden="true" />
-        <span ref={mark} className="chipMark" aria-hidden="true">
-          {logo ? <img src={logo} alt="" /> : <Cpu />}
-        </span>
-      </div>
-      <button
-        type="button"
-        className="chipSwitch"
-        aria-label={
-          orbit.active
-            ? "退出当前模式"
-            : "点亮芯片，单击解构，双击进入 PCB 创世模式"
-        }
-        title={
-          orbit.pcb
-            ? "单击退出 · 双击进入星轨"
-            : orbit.active
-              ? "单击退出 · 双击进入 PCB · 向上滚动进入微观世界"
-              : "单击解构芯片 · 双击 PCB 创世 · 键盘 Shift + Enter 进入 PCB"
-        }
-        aria-pressed={orbit.active}
-        onClick={(e) => {
-          if (orbit.closing) return;
-          const el = e.currentTarget;
-          const double = !!pending.current;
-          window.clearTimeout(pending.current);
-          pending.current = 0;
-          const activate = (alt: boolean) => {
+                />
+              </filter>
+            </defs>
+          </svg>
+        )}
+        <div className="package">
+          <canvas ref={canvas} aria-hidden="true" />
+          <span ref={mark} className="chipMark" aria-hidden="true">
+            {logo ? <img src={logo} alt="" /> : <Cpu />}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="chipSwitch"
+          aria-label={
+            orbit.active
+              ? "退出当前模式"
+              : "点亮芯片，单击解构，双击进入 PCB 创世模式"
+          }
+          title={
+            orbit.pcb
+              ? "单击退出 · 双击进入星轨"
+              : orbit.active
+                ? "单击退出 · 双击进入 PCB · 向上滚动进入微观世界"
+                : "单击解构芯片 · 双击 PCB 创世 · 键盘 Shift + Enter 进入 PCB"
+          }
+          aria-pressed={orbit.active}
+          onClick={(e) => {
+            if (orbit.closing) return;
+            const el = e.currentTarget;
+            const double = !!pending.current;
+            window.clearTimeout(pending.current);
             pending.current = 0;
-            if (!orbit.active) trigger((n) => n + 1);
-            orbit.toggle(el, alt ? (orbit.pcb ? "stars" : "pcb") : undefined);
-          };
-          if (double || e.detail === 0) activate(double || e.shiftKey);
-          else pending.current = window.setTimeout(() => activate(false), 320);
-        }}
-      />
-      <Micro
-        chip={canvas}
-        quiet={quiet}
-        stars={orbit.active && !orbit.pcb && !orbit.closing}
-        active={orbit.active}
-        pending={pending}
-      />
-    </div>
+            const activate = (alt: boolean) => {
+              pending.current = 0;
+              if (!orbit.active) trigger((n) => n + 1);
+              orbit.toggle(el, alt ? (orbit.pcb ? "stars" : "pcb") : undefined);
+            };
+            if (double || e.detail === 0) activate(double || e.shiftKey);
+            else
+              pending.current = window.setTimeout(() => activate(false), 320);
+          }}
+        />
+      </div>
+      <div className="labModes">
+        <Micro
+          chip={canvas}
+          quiet={quiet}
+          stars={orbit.active && !orbit.pcb && !orbit.closing}
+          active={orbit.active}
+          pending={pending}
+        />
+        <button
+          disabled={orbit.closing}
+          title="进入星轨引爆超新星，也可在星轨空白处长按蓄力后松开"
+          onClick={(e) => {
+            clearTimeout(pending.current);
+            pending.current = 0;
+            orbit.ignite(e.currentTarget);
+          }}
+        >
+          <Orbit />
+          超新星
+        </button>
+        <Scope still={still} />
+        <Hologram works={works} still={still} />
+      </div>
+    </>
   );
 }

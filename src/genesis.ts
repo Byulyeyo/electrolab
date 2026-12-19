@@ -198,7 +198,7 @@ export function board(
 
 export function gravity(
   canvas: HTMLCanvasElement,
-  release: (x: number, y: number) => void,
+  release: (x: number, y: number, charged: boolean) => void,
   disabled: () => boolean,
 ) {
   const g = canvas.getContext("2d");
@@ -240,7 +240,8 @@ export function gravity(
     window.clearTimeout(timer);
     window.clearTimeout(warmTimer);
     id = -1;
-    if (held && !disabled()) release(x, y);
+    if (held && !disabled() && e?.type === "pointerup")
+      release(x, y, force >= 0.94);
     held = false;
   }
   function reset() {

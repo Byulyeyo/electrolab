@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { ZoomIn, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { ZoomIn, X, ChevronLeft, ChevronRight, Power } from "lucide-react";
 import { siteName } from "./brand";
 import { emblem, bootFrame, fit, microscope, clamp } from "./silicon";
 import "./micro.css";
@@ -69,7 +69,7 @@ export default function Micro({
   useLayoutEffect(() => {
     if (!scene) return;
     const boot = scene === "boot";
-    if (boot ? quiet || active : !stars) {
+    if (!boot && !stars) {
       show(null);
       return;
     }
@@ -112,12 +112,12 @@ export default function Micro({
       frame = 0;
       const time = Math.max(0, now - start) / 1000;
       if (boot) {
-        if (time >= 2) {
+        if (!quiet && time >= 4.2) {
           show(null);
           return;
         }
-        bootFrame(view, src, logo, time / 2);
-        if (!revealed && time > 1.6) {
+        bootFrame(view, src, logo, quiet ? 0.69 : time / 4.2);
+        if (!quiet && !revealed && time > 3.8) {
           revealed = true;
           document
             .querySelectorAll(
@@ -235,7 +235,7 @@ export default function Micro({
       view = fit(c);
       request();
     }
-    el.addEventListener("wheel", wheel, { passive: false });
+    if (!boot) el.addEventListener("wheel", wheel, { passive: false });
     window.addEventListener("resize", resize);
     request();
     return () => {
@@ -254,7 +254,7 @@ export default function Micro({
   const boot = scene === "boot";
   return (
     <>
-      {stars && (
+      {stars ? (
         <button
           type="button"
           className="microEnter"
@@ -263,6 +263,18 @@ export default function Micro({
         >
           <ZoomIn size={14} />
           微观世界
+        </button>
+      ) : (
+        <button
+          title="重播芯片点火与模拟开机自检"
+          onClick={() => {
+            clearTimeout(pending.current);
+            pending.current = 0;
+            show("boot");
+          }}
+        >
+          <Power />
+          开机自检
         </button>
       )}
       {scene &&
@@ -295,7 +307,7 @@ export default function Micro({
             <canvas ref={canvas} aria-hidden="true" />
             {boot ? (
               <button className="microClose" onClick={() => show(null)}>
-                跳过
+                {quiet ? "关闭" : "跳过"}
               </button>
             ) : (
               <>

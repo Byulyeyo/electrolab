@@ -79,10 +79,10 @@ export function bootFrame(
   const { g, w, h } = view,
     r = chip.getBoundingClientRect(),
     unit = Math.min(w * 0.35, h * 0.35, 310);
-  const land = smooth((t - 0.56) / 0.39),
+  const land = smooth((t - 0.74) / 0.23),
     fade = smooth((t - 0.86) / 0.14);
   const x = mix(w / 2, r.left + r.width / 2, land),
-    y = mix(h * 0.48, r.top + r.height / 2, land);
+    y = mix(h * 0.39, r.top + r.height / 2, land);
   g.clearRect(0, 0, w, h);
   g.save();
   g.globalAlpha = 1 - fade;
@@ -128,7 +128,7 @@ export function bootFrame(
     g.rotate(Math.PI / 2);
   }
   g.restore();
-  const stage = smooth((t - 0.5) / 0.29);
+  const stage = smooth((t - 0.54) / 0.21);
   const size = mix(unit * 1.75, r.width, land);
   g.globalAlpha = stage * (1 - fade);
   if (stage > 0)
@@ -137,7 +137,7 @@ export function bootFrame(
   g.translate(x, y - size * 0.02 * stage);
   g.scale(1, 1 - 0.29 * stage);
   g.rotate(0.68 * stage);
-  const side = mix(unit, size * 0.25, stage);
+  const side = mix(unit * 0.68, size * 0.25, stage);
   if (!chip.closest(".dark") && stage > 0.1)
     g.filter = "brightness(" + (1 - 0.88 * stage) + ")";
   g.globalAlpha = smooth((t - 0.16) / 0.27) * (1 - fade);
@@ -145,11 +145,95 @@ export function bootFrame(
   g.shadowBlur = 24 * (1 - stage);
   g.drawImage(logo, -side / 2, -side / 2, side, side);
   g.restore();
-  g.globalAlpha = smooth((t - 0.27) / 0.17) * (1 - smooth((t - 0.49) / 0.13));
-  g.fillStyle = "#ebfbff";
-  g.font = "600 22px system-ui";
+
+  // The four POST channels are a visual simulation, independent of site data.
+  const progress = clamp((t - 0.035) / 0.59);
+  const channels = ["VCC", "CLK", "SRAM", "GPIO"];
+  const messages = [
+    "电源爬升",
+    "时钟锁定",
+    "存储器自检",
+    "引脚扫描",
+    "芯片点火完成",
+  ];
+  const current = Math.floor(progress * 4);
+  g.globalAlpha = (1 - land) * smooth(t * 16);
+  g.translate(w / 2, h * 0.39);
+  const ring = unit * 0.53;
+  for (let i = 0; i < 96; i++) {
+    g.rotate(tau / 96);
+    g.fillStyle = i < progress * 96 ? "#85fcff" : "#27526a";
+    g.fillRect(0, -ring, 1.6, i % 6 === 0 ? 10 : 4);
+  }
+  if (current === 4) {
+    const f = clamp((t - 0.625) / 0.13);
+    g.save();
+    g.globalAlpha *= 1 - f;
+    glow(g, 0, 0, unit * 0.8, "#6eeaff88");
+    g.beginPath();
+    g.arc(0, 0, ring * (1 + f * 1.4), 0, tau);
+    g.strokeStyle = "#b1ffff";
+    g.stroke();
+    g.restore();
+  }
+  const width = Math.min(416, w - 42);
+  g.translate(0, h * 0.27);
+  const shade = g.createLinearGradient(
+    0,
+    -h * 0.08,
+    0,
+    Math.min(128, h * 0.24),
+  );
+  shade.addColorStop(0, "#02081400");
+  shade.addColorStop(0.24, "#020814f7");
+  shade.addColorStop(0.88, "#020814ec");
+  shade.addColorStop(1, "#02081400");
+  g.fillStyle = shade;
+  g.fillRect(-w / 2, -h * 0.08, w, h * 0.08 + Math.min(128, h * 0.24));
   g.textAlign = "center";
-  g.fillText(siteName, w / 2, h * 0.48 + unit * 0.52);
+  g.fillStyle = "#e0faff";
+  g.font = "600 " + Math.min(23, h * 0.045) + "px system-ui";
+  g.fillText(siteName, 0, 0, width);
+  g.font = "14px monospace";
+  g.fillStyle = "#9bcede";
+  g.fillText(
+    "模拟自检  /  " +
+      messages[current] +
+      "   " +
+      Math.floor(progress * 100) +
+      "%",
+    0,
+    Math.min(30, h * 0.065),
+    width,
+  );
+  g.translate(-width / 2, Math.min(55, h * 0.12));
+  for (let i = 0; i < 4; i++) {
+    const k = clamp(progress * 4 - i);
+    const span = width / 4;
+    const color = k === 1 ? "#78ffd8" : k ? "#ffca85" : "#7594ab";
+    g.fillStyle = "#17334b";
+    g.fillRect(3, 0, span - 6, 2);
+    g.fillStyle = color;
+    g.fillRect(3, 0, (span - 6) * k, 2);
+    g.fillText(channels[i] + (k === 1 ? " ✓" : ""), span / 2, 20);
+    if (h > 480) {
+      g.beginPath();
+      for (let n = 0; n <= 60 * k; n++) {
+        const y =
+          i === 0
+            ? 1 - Math.exp(-n / 9)
+            : i === 1
+              ? Number(n % 14 < 7)
+              : i === 2
+                ? Number((0x5ac9 >> (n >> 2)) & 1)
+                : Number(n % 15 < 3);
+        g.lineTo(5 + (n * (span - 10)) / 60, 47 - y * 12);
+      }
+      g.strokeStyle = color;
+      g.stroke();
+    }
+    g.translate(span, 0);
+  }
   g.restore();
 }
 function floorplan() {

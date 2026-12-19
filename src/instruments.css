@@ -1,0 +1,377 @@
+.personal .welcome .labModes {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 18px;
+}
+.labModes button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 6px 0;
+  gap: 6px;
+}
+.labModes button svg.lucide {
+  width: 17px;
+  height: 17px;
+  color: var(--blue);
+}
+.labModes button:hover {
+  color: var(--blue);
+}
+body:has(.instrument[open]) {
+  overflow: hidden;
+}
+dialog.instrument {
+  --blue: #83f7e4;
+  --line: #90dfff38;
+  --panel: #132535;
+  --head: #1c3747;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: clamp(12px, 4vw, 68px);
+  margin: auto;
+  border: 0;
+  color: #e9fbff;
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 32% 41%, #0b2838, #030b15 76%);
+  overscroll-behavior: contain;
+}
+.instrument[open] {
+  display: flex;
+}
+.instrument::backdrop {
+  background: #040d1a;
+}
+.instrument .deck {
+  margin: auto;
+  width: min(100%, 1340px);
+}
+.instrumentHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(12px, 3vh, 32px);
+}
+.instrumentHead h2 {
+  font-size: clamp(18px, 2vw, 26px);
+  margin: 0;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+}
+.instrumentHead > svg.lucide {
+  width: 26px;
+  height: 26px;
+  color: var(--blue);
+}
+.instrumentHead button {
+  margin-left: auto;
+  padding: 10px;
+  border-radius: 50%;
+}
+.instrument :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.scopeLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 23vw, 330px);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: center;
+}
+.monitor,
+.projection {
+  min-width: 0;
+  position: relative;
+  background: #030f17;
+  border: 1px solid #356173;
+  border-radius: 16px;
+  overflow: hidden;
+  height: clamp(460px, 69dvh, 800px);
+  box-shadow:
+    inset 0 0 65px #00101d,
+    0 24px 70px #02081055;
+}
+.monitor {
+  display: flex;
+  flex-direction: column;
+}
+.scopeRead {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 15px 18px;
+  color: #a6c6d5;
+  font: 14px monospace;
+}
+.scopeRead b {
+  color: #61ffd0;
+  font-weight: 500;
+}
+.scopeRead b + b {
+  color: #ffca6b;
+}
+.scopeRead span {
+  margin-left: auto;
+}
+.graticule {
+  border-block: 1px solid #29525a;
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent 49.9%, #407376 50%, transparent 50.1%),
+    linear-gradient(0deg, transparent 49.86%, #407376 50%, transparent 50.14%),
+    linear-gradient(#2e687483 1px, transparent 1px) 0 0/100% 12.5%,
+    linear-gradient(90deg, #2e687483 1px, transparent 1px) 0 0/10% 100%,
+    repeating-linear-gradient(0deg, #010a1222 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse, #0a3030, #051820);
+}
+.graticule canvas,
+.stage3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.cross {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed #defbff90;
+}
+.cross i {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-55%, -50%);
+  box-shadow: 0 0 10px #48ffe9;
+}
+.controls {
+  display: grid;
+  gap: clamp(14px, 2.4vh, 24px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.controls small,
+.projection span {
+  color: #a0bdcb;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.scopeMeasure,
+.workCaption {
+  display: grid;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.scopeMeasure {
+  font-family: monospace;
+}
+.scopeMeasure strong {
+  font-size: 32px;
+  color: var(--blue);
+  font-weight: 500;
+}
+.switches {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.switches button {
+  min-height: 40px;
+}
+.switches button[aria-pressed="true"] {
+  color: var(--blue);
+  background: #0a413f;
+  border-color: #68eac6aa;
+}
+.dial {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  font-size: 14px;
+  align-items: center;
+}
+.dial b {
+  color: var(--blue);
+  font: 15px monospace;
+}
+.dial input {
+  margin: 0;
+  grid-column: 1/-1;
+  width: 100%;
+  padding: 0;
+  height: 22px;
+  accent-color: #78ead5;
+  cursor: ew-resize;
+}
+.projection {
+  background:
+    linear-gradient(#30779f20 1px, transparent 1px) 50% 50%/32px 32px,
+    linear-gradient(90deg, #30779f20 1px, transparent 1px) 50% 50%/32px 32px,
+    radial-gradient(ellipse at 50% 58%, #113958, #051222 72%);
+}
+.projection span {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.stage3d {
+  cursor: grab;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  user-select: none;
+  perspective: 1600px;
+}
+.stage3d:active {
+  cursor: grabbing;
+}
+.stage3d:focus-visible {
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+.stack {
+  --size: min(71cqw, 75cqh);
+  width: var(--size);
+  aspect-ratio: 1.6;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.plane {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--size) * var(--offset)));
+  filter: drop-shadow(0 0 5px #46c8f55c);
+  transition:
+    transform 0.44s cubic-bezier(0.2, 0.74, 0.3, 1),
+    opacity 0.28s;
+}
+.plane svg,
+.plane img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.plane img {
+  object-fit: contain;
+  border-radius: 12px;
+  background: #071d2eeb;
+  border: 2px solid #97eafd;
+  box-shadow: 0 0 25px #42e2ff55;
+}
+.instrument:not(.quiet) .plane {
+  animation: expandBoard 0.95s cubic-bezier(0.19, 0.76, 0.28, 1) backwards;
+}
+@keyframes expandBoard {
+  from {
+    transform: translateZ(0);
+    opacity: 0.3;
+  }
+}
+.instrument.quiet * {
+  transition: none;
+}
+.holoLayout .controls select {
+  appearance: none;
+  padding-right: 32px;
+  background:
+    linear-gradient(45deg, transparent 50%, #acefff 50%) right 17px center/6px
+      6px no-repeat,
+    linear-gradient(135deg, #acefff 50%, transparent 50%) right 11px center/6px
+      6px no-repeat,
+    var(--panel);
+}
+.workCaption strong {
+  font-size: 21px;
+}
+.workNotes {
+  max-height: 26dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-color: #345871 transparent;
+}
+.workNotes b {
+  font-size: 14px;
+  color: var(--blue);
+}
+.workNotes p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  color: #d1e8ee;
+  margin: 6px 0 16px;
+}
+.workNotes:empty {
+  display: none;
+}
+@media (max-width: 920px) {
+  .scopeLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .instrumentHead {
+    position: sticky;
+    top: calc(-1 * clamp(12px, 4vw, 68px));
+    z-index: 2;
+    padding-block: 8px;
+    background: #061723f5;
+  }
+  .graticule canvas:focus-visible {
+    outline-offset: -3px;
+  }
+  .monitor,
+  .projection {
+    height: clamp(300px, 47dvh, 530px);
+  }
+  .scopeRead {
+    font-size: 13px;
+    padding: 11px;
+    gap: 6px;
+  }
+  .controls {
+    gap: 14px;
+  }
+  .scopeMeasure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .scopeMeasure strong {
+    font-size: 24px;
+  }
+  .workNotes {
+    max-height: none;
+  }
+}
+@media (max-width: 520px) {
+  .personal .welcome .labModes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    margin-top: 12px;
+  }
+  .labModes button {
+    justify-content: start;
+    min-height: 36px;
+  }
+  .switches button {
+    padding-inline: 6px;
+  }
+}

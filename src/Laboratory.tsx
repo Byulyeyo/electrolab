@@ -1,3 +1,4 @@
+import { Hologram } from "./Instruments";
 import { labName } from "./brand";
 import { useState } from "react";
 import {
@@ -211,6 +212,7 @@ function RecordPage({ p, d, open, go, save, detail }) {
           返回{project ? "项目列表" : "作品集"}
         </button>
         <div className="actions">
+          {!project && <Hologram works={[p]} still={!!d.noMotion} />}
           <button onClick={() => open({ mode, p })}>
             <Pencil />
             编辑
@@ -384,6 +386,7 @@ export function Laboratory(props) {
   const Icon = proj ? FolderKanban : Layers3;
   const actions = (
     <div className="actions">
+      {!proj && <Hologram works={items} still={!!d.noMotion} />}
       {!proj && (
         <button onClick={() => open({ mode: "batch" })}>
           <Upload />
